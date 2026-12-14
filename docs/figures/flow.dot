@@ -1,0 +1,7 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",fontname="Arial",nodesep=.3,ranksep=.37]
+node [shape=box,style="rounded,filled",fillcolor="#f5f7f8",color="#526a79",fontname="Arial",fontsize=12]
+edge [fontname="Arial",fontsize=10,color="#526a79"]
+A [label="Выбор консультации",shape=oval]; B [label="Рабочая память = ответы"]; C [label="Прямой вывод до неподвижной точки"]; D [label="Целевой факт получен?",shape=diamond]; E [label="Вывести действие\nи цепочку правил",shape=oval]; F [label="Обратный поиск недостающих фактов"]; G [label="Найден вопрос?",shape=diamond]; H [label="Задать вопрос и записать ответ"]; I [label="Сообщить о неполноте базы",shape=oval]; J [label="Противоречие?",shape=diamond]; K [label="Остановить консультацию",shape=oval]
+A -> B -> C -> J; J -> K [label="да"]; J -> D [label="нет"]; D -> E [label="да"]; D -> F [label="нет"]; F -> G; G -> H [label="да"]; H -> B; G -> I [label="нет"]
+}

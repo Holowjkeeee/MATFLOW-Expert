@@ -1,0 +1,244 @@
+{
+  "pending": {
+    "facts": {
+      "pair": "different",
+      "announcement": "pending",
+      "chair_match": "no",
+      "award_kind": "points",
+      "gap": "under",
+      "agreement": "dispute",
+      "decision": "wait",
+      "score_action": "hold",
+      "bout_action": "unchanged"
+    },
+    "trace": [
+      {
+        "id": "J03",
+        "topic": "operator",
+        "conditions": {
+          "pair": "different"
+        },
+        "fact": "agreement",
+        "value": "dispute",
+        "why": "Оценки арбитра и бокового судьи различаются.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J04",
+        "topic": "operator",
+        "conditions": {
+          "announcement": "pending"
+        },
+        "fact": "decision",
+        "value": "wait",
+        "why": "Руководитель ковра ещё не объявил оценку; на табло ничего не менять.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J12",
+        "topic": "operator",
+        "conditions": {
+          "decision": "wait"
+        },
+        "fact": "score_action",
+        "value": "hold",
+        "why": "Нет объявления руководителя; ожидайте.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J17",
+        "topic": "operator",
+        "conditions": {
+          "score_action": "hold"
+        },
+        "fact": "bout_action",
+        "value": "unchanged",
+        "why": "Счёт сохранён до объявления или уточнения.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      }
+    ],
+    "before": [
+      8,
+      0
+    ],
+    "proposed": [
+      8,
+      0
+    ],
+    "difference": 8,
+    "referee": "red2",
+    "side": "zero",
+    "chair": "pending"
+  },
+  "zero": {
+    "facts": {
+      "pair": "different",
+      "announcement": "known",
+      "chair_match": "yes",
+      "award_kind": "zero",
+      "gap": "under",
+      "agreement": "dispute",
+      "decision": "confirmed",
+      "score_action": "keep",
+      "bout_action": "unchanged"
+    },
+    "trace": [
+      {
+        "id": "J03",
+        "topic": "operator",
+        "conditions": {
+          "pair": "different"
+        },
+        "fact": "agreement",
+        "value": "dispute",
+        "why": "Оценки арбитра и бокового судьи различаются.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J08",
+        "topic": "operator",
+        "conditions": {
+          "agreement": "dispute",
+          "announcement": "known",
+          "chair_match": "yes"
+        },
+        "fact": "decision",
+        "value": "confirmed",
+        "why": "Руководитель ковра присоединился к одному из двух мнений; получено большинство.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J10",
+        "topic": "operator",
+        "conditions": {
+          "decision": "confirmed",
+          "award_kind": "zero"
+        },
+        "fact": "score_action",
+        "value": "keep",
+        "why": "Подтверждена нулевая оценка. Счёт не изменяется.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J16",
+        "topic": "operator",
+        "conditions": {
+          "score_action": "keep"
+        },
+        "fact": "bout_action",
+        "value": "unchanged",
+        "why": "Нулевое решение не меняет счёт.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      }
+    ],
+    "before": [
+      8,
+      0
+    ],
+    "proposed": [
+      8,
+      0
+    ],
+    "difference": 8,
+    "referee": "red2",
+    "side": "zero",
+    "chair": "zero"
+  },
+  "red2": {
+    "facts": {
+      "pair": "different",
+      "announcement": "known",
+      "chair_match": "yes",
+      "award_kind": "points",
+      "gap": "reached",
+      "agreement": "dispute",
+      "decision": "confirmed",
+      "score_action": "add",
+      "bout_action": "alert"
+    },
+    "trace": [
+      {
+        "id": "J03",
+        "topic": "operator",
+        "conditions": {
+          "pair": "different"
+        },
+        "fact": "agreement",
+        "value": "dispute",
+        "why": "Оценки арбитра и бокового судьи различаются.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J08",
+        "topic": "operator",
+        "conditions": {
+          "agreement": "dispute",
+          "announcement": "known",
+          "chair_match": "yes"
+        },
+        "fact": "decision",
+        "value": "confirmed",
+        "why": "Руководитель ковра присоединился к одному из двух мнений; получено большинство.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J11",
+        "topic": "operator",
+        "conditions": {
+          "decision": "confirmed",
+          "award_kind": "points"
+        },
+        "fact": "score_action",
+        "value": "add",
+        "why": "Внесите только объявленную и согласованную техническую оценку.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+      },
+      {
+        "id": "J15",
+        "topic": "operator",
+        "conditions": {
+          "score_action": "add",
+          "gap": "reached"
+        },
+        "fact": "bout_action",
+        "value": "alert",
+        "why": "После начисления достигнута разница 10 и более; сообщите руководителю ковра, не останавливая схватку самостоятельно.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 44"
+      }
+    ],
+    "before": [
+      8,
+      0
+    ],
+    "proposed": [
+      10,
+      0
+    ],
+    "difference": 10,
+    "referee": "red2",
+    "side": "zero",
+    "chair": "red2"
+  },
+  "clock": {
+    "facts": {
+      "clock_expired": "yes",
+      "clock_running": "yes",
+      "signal": "none",
+      "clock_action": "gong"
+    },
+    "trace": [
+      {
+        "id": "C01",
+        "topic": "operator",
+        "conditions": {
+          "clock_expired": "yes"
+        },
+        "fact": "clock_action",
+        "value": "gong",
+        "why": "Регламентированное время истекло: остановите секундомер и подайте звуковой сигнал.",
+        "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 29, 31"
+      }
+    ],
+    "remaining": 0
+  }
+}

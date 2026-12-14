@@ -1,0 +1,74 @@
+{
+  "topics": [
+    {
+      "topic": "admission",
+      "rules": 16,
+      "activated": 16,
+      "full_combinations": 729,
+      "dialogue_paths": 13,
+      "max_questions": 6
+    },
+    {
+      "topic": "format",
+      "rules": 13,
+      "activated": 13,
+      "full_combinations": 162,
+      "dialogue_paths": 12,
+      "max_questions": 3
+    },
+    {
+      "topic": "start",
+      "rules": 10,
+      "activated": 10,
+      "full_combinations": 81,
+      "dialogue_paths": 9,
+      "max_questions": 4
+    },
+    {
+      "topic": "absence",
+      "rules": 8,
+      "activated": 8,
+      "full_combinations": 27,
+      "dialogue_paths": 7,
+      "max_questions": 3
+    },
+    {
+      "topic": "tie",
+      "rules": 13,
+      "activated": 13,
+      "full_combinations": 144,
+      "dialogue_paths": 11,
+      "max_questions": 4
+    },
+    {
+      "topic": "points",
+      "rules": 12,
+      "activated": 12,
+      "full_combinations": 36,
+      "dialogue_paths": 10,
+      "max_questions": 3
+    },
+    {
+      "topic": "protocol",
+      "rules": 13,
+      "activated": 13,
+      "full_combinations": 243,
+      "dialogue_paths": 11,
+      "max_questions": 5
+    }
+  ],
+  "totals": {
+    "rules": 85,
+    "activated": 85,
+    "full_combinations": 1422,
+    "dialogue_paths": 73
+  },
+  "operator": {
+    "rules": 24,
+    "activated": 24,
+    "score_cases": 3000,
+    "clock_cases": 12
+  },
+  "total_rules": 109,
+  "total_activated": 109
+}

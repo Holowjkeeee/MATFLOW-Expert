@@ -1,0 +1,703 @@
+{
+  "rule_count": 109,
+  "unique_ids": 109,
+  "unique_productions": 109,
+  "rule_files_sha256": {
+    "knowledge.py": "6c3cb791c2375935aca7f91401cee7bca9a309e1b02b4391e3104eadb470ed75",
+    "judge_knowledge.py": "77672f49dbfde5911f31c3ab6f02bb370520d481faab9f45f8e453769e4067fd"
+  },
+  "tie_cases": [
+    {
+      "case": "R01",
+      "input": {
+        "time_end": "no"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Граница применимости: нет условия равенства по окончании времени",
+      "expected": "not_tie",
+      "actual": "not_tie",
+      "expected_trace": [
+        "T01"
+      ],
+      "actual_trace": [
+        "T01"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R02",
+      "input": {
+        "time_end": "unknown"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Локальная ветвь: не подтверждена применимость",
+      "expected": "verify",
+      "actual": "verify",
+      "expected_trace": [
+        "T02"
+      ],
+      "actual_trace": [
+        "T02"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R03",
+      "input": {
+        "time_end": "yes",
+        "quality": "red"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Критерий 1",
+      "expected": "red_wins",
+      "actual": "red_wins",
+      "expected_trace": [
+        "T03"
+      ],
+      "actual_trace": [
+        "T03"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R04",
+      "input": {
+        "time_end": "yes",
+        "quality": "blue"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Критерий 1",
+      "expected": "blue_wins",
+      "actual": "blue_wins",
+      "expected_trace": [
+        "T04"
+      ],
+      "actual_trace": [
+        "T04"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R05",
+      "input": {
+        "time_end": "yes",
+        "quality": "unknown"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Локальная ветвь: неизвестно качество",
+      "expected": "verify",
+      "actual": "verify",
+      "expected_trace": [
+        "T06"
+      ],
+      "actual_trace": [
+        "T06"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R06",
+      "input": {
+        "time_end": "yes",
+        "quality": "equal",
+        "cautions": "red"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Критерий 2",
+      "expected": "red_wins",
+      "actual": "red_wins",
+      "expected_trace": [
+        "T05",
+        "T07"
+      ],
+      "actual_trace": [
+        "T05",
+        "T07"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R07",
+      "input": {
+        "time_end": "yes",
+        "quality": "equal",
+        "cautions": "blue"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Критерий 2",
+      "expected": "blue_wins",
+      "actual": "blue_wins",
+      "expected_trace": [
+        "T05",
+        "T08"
+      ],
+      "actual_trace": [
+        "T05",
+        "T08"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R08",
+      "input": {
+        "time_end": "yes",
+        "quality": "equal",
+        "cautions": "unknown"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Локальная ветвь: неизвестны предупреждения",
+      "expected": "verify",
+      "actual": "verify",
+      "expected_trace": [
+        "T05",
+        "T10"
+      ],
+      "actual_trace": [
+        "T05",
+        "T10"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R09",
+      "input": {
+        "time_end": "yes",
+        "quality": "equal",
+        "cautions": "equal",
+        "last": "red"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Критерий 3",
+      "expected": "red_wins",
+      "actual": "red_wins",
+      "expected_trace": [
+        "T05",
+        "T09",
+        "T11"
+      ],
+      "actual_trace": [
+        "T05",
+        "T09",
+        "T11"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R10",
+      "input": {
+        "time_end": "yes",
+        "quality": "equal",
+        "cautions": "equal",
+        "last": "blue"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Критерий 3",
+      "expected": "blue_wins",
+      "actual": "blue_wins",
+      "expected_trace": [
+        "T05",
+        "T09",
+        "T12"
+      ],
+      "actual_trace": [
+        "T05",
+        "T09",
+        "T12"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R11",
+      "input": {
+        "time_end": "yes",
+        "quality": "equal",
+        "cautions": "equal",
+        "last": "unknown"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Локальная ветвь: неизвестно последнее действие",
+      "expected": "verify",
+      "actual": "verify",
+      "expected_trace": [
+        "T05",
+        "T09",
+        "T13"
+      ],
+      "actual_trace": [
+        "T05",
+        "T09",
+        "T13"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R12",
+      "input": {
+        "time_end": "yes",
+        "quality": "red",
+        "cautions": "blue",
+        "last": "blue"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Приоритет критерия 1 над 2 и 3",
+      "expected": "red_wins",
+      "actual": "red_wins",
+      "expected_trace": [
+        "T03"
+      ],
+      "actual_trace": [
+        "T03"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R13",
+      "input": {
+        "time_end": "yes",
+        "quality": "equal",
+        "cautions": "blue",
+        "last": "red"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Приоритет критерия 2 над 3",
+      "expected": "blue_wins",
+      "actual": "blue_wins",
+      "expected_trace": [
+        "T05",
+        "T08"
+      ],
+      "actual_trace": [
+        "T05",
+        "T08"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R14",
+      "input": {
+        "time_end": "yes",
+        "quality": "blue",
+        "cautions": "red",
+        "last": "red"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Приоритет критерия 1 над 2 и 3",
+      "expected": "blue_wins",
+      "actual": "blue_wins",
+      "expected_trace": [
+        "T04"
+      ],
+      "actual_trace": [
+        "T04"
+      ],
+      "passed": true
+    },
+    {
+      "case": "R15",
+      "input": {
+        "time_end": "yes",
+        "quality": "equal",
+        "cautions": "red",
+        "last": "blue"
+      },
+      "source": "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6",
+      "criterion": "Приоритет критерия 2 над 3",
+      "expected": "red_wins",
+      "actual": "red_wins",
+      "expected_trace": [
+        "T05",
+        "T07"
+      ],
+      "actual_trace": [
+        "T05",
+        "T07"
+      ],
+      "passed": true
+    }
+  ],
+  "clock_cases": [
+    {
+      "rule": "C01",
+      "seconds": 0,
+      "running": "yes",
+      "signal": "none",
+      "expected": "gong",
+      "actual": "gong",
+      "trace": [
+        "C01"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C02",
+      "seconds": 42,
+      "running": "no",
+      "signal": "start",
+      "expected": "start",
+      "actual": "start",
+      "trace": [
+        "C02"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C03",
+      "seconds": 42,
+      "running": "yes",
+      "signal": "start",
+      "expected": "keep_running",
+      "actual": "keep_running",
+      "trace": [
+        "C03"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C04",
+      "seconds": 42,
+      "running": "yes",
+      "signal": "stop",
+      "expected": "stop",
+      "actual": "stop",
+      "trace": [
+        "C04"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C05",
+      "seconds": 42,
+      "running": "no",
+      "signal": "stop",
+      "expected": "keep_stopped",
+      "actual": "keep_stopped",
+      "trace": [
+        "C05"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C06",
+      "seconds": 42,
+      "running": "yes",
+      "signal": "none",
+      "expected": "keep_running",
+      "actual": "keep_running",
+      "trace": [
+        "C06"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C07",
+      "seconds": 42,
+      "running": "no",
+      "signal": "none",
+      "expected": "keep_stopped",
+      "actual": "keep_stopped",
+      "trace": [
+        "C07"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C01",
+      "seconds": 0,
+      "running": "yes",
+      "signal": "start",
+      "expected": "gong",
+      "actual": "gong",
+      "trace": [
+        "C01"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C01",
+      "seconds": 0,
+      "running": "yes",
+      "signal": "stop",
+      "expected": "gong",
+      "actual": "gong",
+      "trace": [
+        "C01"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C01",
+      "seconds": 0,
+      "running": "no",
+      "signal": "start",
+      "expected": "gong",
+      "actual": "gong",
+      "trace": [
+        "C01"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C01",
+      "seconds": 0,
+      "running": "no",
+      "signal": "stop",
+      "expected": "gong",
+      "actual": "gong",
+      "trace": [
+        "C01"
+      ],
+      "passed": true
+    },
+    {
+      "rule": "C01",
+      "seconds": 0,
+      "running": "no",
+      "signal": "none",
+      "expected": "gong",
+      "actual": "gong",
+      "trace": [
+        "C01"
+      ],
+      "passed": true
+    }
+  ],
+  "score_cases": [
+    {
+      "case": "O1",
+      "input": [
+        8,
+        0,
+        "red2",
+        "zero",
+        "pending"
+      ],
+      "expected_score": [
+        8,
+        0
+      ],
+      "actual_score": [
+        8,
+        0
+      ],
+      "expected_action": "hold",
+      "actual_action": "hold",
+      "bout_action": "unchanged",
+      "trace": [
+        "J03",
+        "J04",
+        "J12",
+        "J17"
+      ],
+      "passed": true
+    },
+    {
+      "case": "O2",
+      "input": [
+        8,
+        0,
+        "red2",
+        "zero",
+        "zero"
+      ],
+      "expected_score": [
+        8,
+        0
+      ],
+      "actual_score": [
+        8,
+        0
+      ],
+      "expected_action": "keep",
+      "actual_action": "keep",
+      "bout_action": "unchanged",
+      "trace": [
+        "J03",
+        "J08",
+        "J10",
+        "J16"
+      ],
+      "passed": true
+    },
+    {
+      "case": "O3",
+      "input": [
+        8,
+        0,
+        "red2",
+        "zero",
+        "red2"
+      ],
+      "expected_score": [
+        10,
+        0
+      ],
+      "actual_score": [
+        10,
+        0
+      ],
+      "expected_action": "add",
+      "actual_action": "add",
+      "bout_action": "alert",
+      "trace": [
+        "J03",
+        "J08",
+        "J11",
+        "J15"
+      ],
+      "passed": true
+    },
+    {
+      "case": "O4",
+      "input": [
+        0,
+        0,
+        "red4",
+        "red2",
+        "red2"
+      ],
+      "expected_score": [
+        2,
+        0
+      ],
+      "actual_score": [
+        2,
+        0
+      ],
+      "expected_action": "add",
+      "actual_action": "add",
+      "bout_action": "continue",
+      "trace": [
+        "J03",
+        "J08",
+        "J11",
+        "J14"
+      ],
+      "passed": true
+    }
+  ],
+  "dialogue": [
+    {
+      "answer": {
+        "called": "yes"
+      },
+      "facts": {
+        "called": "yes"
+      },
+      "trace": [],
+      "next_question": "organizer",
+      "result": null
+    },
+    {
+      "answer": {
+        "organizer": "yes"
+      },
+      "facts": {
+        "called": "yes",
+        "organizer": "yes",
+        "error_confirmed": "yes"
+      },
+      "trace": [
+        "N05"
+      ],
+      "next_question": "next_round",
+      "result": null
+    },
+    {
+      "answer": {
+        "next_round": "no"
+      },
+      "facts": {
+        "called": "yes",
+        "organizer": "yes",
+        "next_round": "no",
+        "error_confirmed": "yes",
+        "advice": "redo_bout"
+      },
+      "trace": [
+        "N05",
+        "N06"
+      ],
+      "next_question": null,
+      "result": "redo_bout"
+    }
+  ],
+  "conflict": {
+    "expected": "Conflict",
+    "actual": "Conflict",
+    "message": "Противоречие для y: yes / no"
+  },
+  "coverage": {
+    "topics": [
+      {
+        "topic": "admission",
+        "rules": 16,
+        "activated": 16,
+        "full_combinations": 729,
+        "dialogue_paths": 13,
+        "max_questions": 6
+      },
+      {
+        "topic": "format",
+        "rules": 13,
+        "activated": 13,
+        "full_combinations": 162,
+        "dialogue_paths": 12,
+        "max_questions": 3
+      },
+      {
+        "topic": "start",
+        "rules": 10,
+        "activated": 10,
+        "full_combinations": 81,
+        "dialogue_paths": 9,
+        "max_questions": 4
+      },
+      {
+        "topic": "absence",
+        "rules": 8,
+        "activated": 8,
+        "full_combinations": 27,
+        "dialogue_paths": 7,
+        "max_questions": 3
+      },
+      {
+        "topic": "tie",
+        "rules": 13,
+        "activated": 13,
+        "full_combinations": 144,
+        "dialogue_paths": 11,
+        "max_questions": 4
+      },
+      {
+        "topic": "points",
+        "rules": 12,
+        "activated": 12,
+        "full_combinations": 36,
+        "dialogue_paths": 10,
+        "max_questions": 3
+      },
+      {
+        "topic": "protocol",
+        "rules": 13,
+        "activated": 13,
+        "full_combinations": 243,
+        "dialogue_paths": 11,
+        "max_questions": 5
+      }
+    ],
+    "totals": {
+      "rules": 85,
+      "activated": 85,
+      "full_combinations": 1422,
+      "dialogue_paths": 73
+    },
+    "operator": {
+      "rules": 24,
+      "activated": 24,
+      "score_cases": 3000,
+      "clock_cases": 12
+    },
+    "total_rules": 109,
+    "total_activated": 109
+  }
+}

@@ -1,0 +1,1180 @@
+ЛИСТИНГ MATFLOW СОВЕТНИК — версия для защиты
+======================================================================
+app.py
+======================================================================
+"""Запуск локального веб-приложения. Используются только стандартные библиотеки."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+from pathlib import Path
+from consultation import replay
+from webui import home, consultation_page, rules_page, operator_page, shell, e
+from operator_advice import score_advice, clock_advice
+
+ROOT = Path(__file__).parent
+PORT = 8000
+
+class Handler(BaseHTTPRequestHandler):
+    def send(self, body, status=200, content_type="text/html; charset=utf-8"):
+        payload = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def error(self, exc):
+        self.send(shell("Ошибка", f'<h1>Не удалось обработать запрос</h1><p>{e(exc)}</p><a href="/">Вернуться к консультациям</a>'), 400)
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        try:
+            if url.path == "/":
+                self.send(home())
+            elif url.path == "/style.css":
+                self.send((ROOT/"web"/"style.css").read_text(encoding="utf-8"),content_type="text/css; charset=utf-8")
+            elif url.path == "/operator":
+                self.send(operator_page())
+            elif url.path == "/rules":
+                self.send(rules_page())
+            elif url.path == "/consult":
+                topic = parse_qs(url.query).get("topic", [""])[0]
+                self.send(consultation_page(topic, {}))
+            else:
+                self.send("Страница не найдена",404)
+        except (ValueError, KeyError) as exc:
+            self.error(exc)
+
+    def do_POST(self):
+        if self.path not in ("/consult","/operator/score","/operator/clock"):
+            self.send("Страница не найдена",404)
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 10000:
+                raise ValueError("Неверный размер запроса.")
+            form = parse_qs(self.rfile.read(size).decode("utf-8"))
+            if self.path.startswith("/operator/"):
+                v = {k: vals[0] for k,vals in form.items()}
+                if self.path == "/operator/score":
+                    self.send(operator_page(score=score_advice(*(v[k] for k in ("red","blue","referee","side","chair"))), values=v))
+                else:
+                    self.send(operator_page(clock=clock_advice(*(v[k] for k in ("remaining","running","signal"))), values=v))
+                return
+            topic = form.get("topic", [""])[0]
+            pairs = [tuple(x.split(":",1)) for x in form.get("a", [])]
+            answers = replay(topic,pairs)
+            if form.get("action") == ["back"]:
+                if answers:
+                    answers.popitem()
+            else:
+                question = form.get("question", [""])[0]
+                choice = form.get("answer", [""])[0]
+                answers = replay(topic, pairs + [(question,choice)])
+            self.send(consultation_page(topic,answers))
+        except (ValueError, KeyError) as exc:
+            self.error(exc)
+
+def main():
+    with ThreadingHTTPServer(("127.0.0.1",PORT),Handler) as server:
+        print(f"MATFLOW Советник: http://127.0.0.1:{PORT}")
+        print("Для остановки нажмите Ctrl+C.")
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+if __name__ == "__main__":
+    main()
+
+
+======================================================================
+consultation.py
+======================================================================
+"""Связь движка с базой знаний. Проверка допустимости входных ответов."""
+from engine import consult
+from knowledge import TOPICS, QUESTIONS, RULES, RESULTS
+
+
+def topic_questions(topic):
+    keys = {k for r in RULES if r["topic"] == topic for k in r["conditions"]}
+    return {k: q for k, q in QUESTIONS.items() if k in keys}
+
+
+def evaluate(topic, answers):
+    if topic not in TOPICS:
+        raise ValueError("Неизвестная консультация.")
+    allowed = topic_questions(topic)
+    for k, v in answers.items():
+        if k not in allowed or v not in allowed[k]["options"]:
+            raise ValueError("Недопустимый ответ.")
+    return consult(topic, answers, TOPICS, QUESTIONS, RULES)
+
+
+def replay(topic, pairs):
+    """Не разрешаем подмену скрытых полей: ответы только на заданные вопросы."""
+    answers = {}
+    for key, value in pairs:
+        state = evaluate(topic, answers)
+        if key != state.get("question"):
+            raise ValueError("Нарушена последовательность вопросов.")
+        answers[key] = value
+        evaluate(topic, answers)
+    return answers
+
+
+def label(key, value):
+    if key in QUESTIONS:
+        return QUESTIONS[key]["options"].get(value, value)
+    if key == "advice":
+        return RESULTS[value]["title"]
+    names = {"docs_ok":"Документы проверены", "category_ok":"Категория подходит",
+             "weight_ok":"Вес подтверждён", "large_bracket":"Большая сетка",
+             "structure_ok":"Состав и сетки готовы", "error_confirmed":"Ошибка организатора подтверждена",
+             "score_type":"Вид победы", "results_ok":"Результаты подтверждены",
+             "places_ok":"Классификация проверена", "quality_equal":"Качество действий одинаковое", "cautions_equal":"Предупреждения одинаковы"}
+    names.update({"pair":"Исходные сигналы", "announcement":"Объявление руководителя ковра",
+                  "chair_match":"Объявление совпадает с одной из оценок", "award_kind":"Вид оценки",
+                  "agreement":"Согласованность", "decision":"Решение по оценке",
+                  "score_action":"Действие с табло", "gap":"Разница счёта",
+                  "bout_action":"Дальнейшее действие", "clock_expired":"Время истекло",
+                  "clock_running":"Секундомер запущен", "signal":"Сигнал арбитра",
+                  "clock_action":"Действие с секундомером"})
+    values = {"yes":"да", "no":"нет", "points":"баллы", "technical":"техническое превосходство",
+              "missing":"сведения неполные","same":"одинаковые","different":"разные",
+              "pending":"ожидается","known":"объявлено","zero":"ноль баллов","incomplete":"неполные",
+              "consensus":"согласие","dispute":"разногласие","wait":"ждать объявления",
+              "clarify":"уточнить","confirmed":"подтверждено","keep":"сохранить счёт","add":"внести баллы",
+              "hold":"не менять счёт","under":"менее 10","reached":"10 или более","continue":"продолжить",
+              "alert":"сообщить о техническом превосходстве","unchanged":"без изменения",
+              "start":"запустить","stop":"остановить","none":"нет нового сигнала","gong":"остановить и подать сигнал",
+              "keep_running":"сохранить отсчёт","keep_stopped":"оставить остановленным"}
+    if key == "score_type" and value == "points":
+        return "Вид победы: по баллам"
+    return names.get(key,key) + ": " + values.get(value, str(value))
+
+
+======================================================================
+engine.py
+======================================================================
+"""Универсальная оболочка ЭС: не содержит правил вольной борьбы."""
+
+class Conflict(ValueError):
+    """Два правила дали разные значения одному факту."""
+
+def forward(rules, answers):
+    """Прямой вывод до неподвижной точки; сохраняем историю вывода."""
+    facts = dict(answers)
+    trace = []
+    fired = set()
+    changed = True
+    while changed:
+        changed = False
+        for rule in rules:
+            if rule["id"] in fired:
+                continue
+            if all(facts.get(k) == v for k, v in rule["conditions"].items()):
+                key, value = rule["fact"], rule["value"]
+                if key in facts and facts[key] != value:
+                    raise Conflict(f"Противоречие для {key}: {facts[key]} / {value}")
+                facts[key] = value
+                fired.add(rule["id"])
+                trace.append(rule)
+                changed = True
+    return facts, trace
+
+
+def missing(key, value, facts, rules, questions, visited=()):
+    """Обратный поиск: какие исходные факты нужны для гипотезы key=value?
+    None — гипотеза несовместима; [] — уже доказана; список — надо спросить.
+    """
+    if key in facts:
+        return [] if facts[key] == value else None
+    if key in questions:
+        return [key] if value in questions[key]["options"] else None
+    if key in visited:
+        return None
+    for rule in rules:
+        if rule["fact"] != key or rule["value"] != value:
+            continue
+        required = []
+        for k, v in rule["conditions"].items():
+            part = missing(k, v, facts, rules, questions, visited + (key,))
+            if part is None:
+                break
+            required.extend(part)
+        else:
+            return list(dict.fromkeys(required))
+    return None
+
+
+def consult(topic, answers, topics, questions, all_rules):
+    """Результат консультации либо следующий содержательный вопрос."""
+    rules = [r for r in all_rules if r["topic"] == topic]
+    goal = topics[topic]["goal"]
+    facts, trace = forward(rules, answers)
+    if goal in facts:
+        return {"result": facts[goal], "trace": trace, "facts": facts}
+    for rule in rules:
+        if rule["fact"] != goal:
+            continue
+        required = missing(goal, rule["value"], facts, rules, questions)
+        if required:
+            return {"question": required[0], "trace": trace, "facts": facts}
+    return {"error": "Не найдено заключение: проверьте базу знаний.",
+            "trace": trace, "facts": facts}
+
+
+======================================================================
+judge_knowledge.py
+======================================================================
+"""Декларативные правила рабочего места секундометриста/оператора."""
+from knowledge import RU
+
+SOURCE = RU + "; часть II, ст. 24, 28, 31, 41"
+TIME_SOURCE = RU + "; часть II, ст. 29, 31"
+TECH_SOURCE = RU + "; часть II, ст. 44"
+
+VOTES = {"pending": "Нет сигнала / не объявлено", "zero": "Явно показано 0 баллов"}
+for side, name in (("red", "Красному"), ("blue", "Синему")):
+    for points in (1, 2, 4, 5):
+        VOTES[f"{side}{points}"] = f"{name} +{points}"
+
+RULES = []
+def add(id, conditions, fact, value, why, source=SOURCE):
+    RULES.append(dict(id=id, topic="operator", conditions=conditions,
+                      fact=fact, value=value, why=why, source=source))
+
+# Согласование обычных технических оценок. pending не равен zero.
+add("J01", {"pair":"missing"}, "agreement", "incomplete",
+    "Один или оба исходных судейских сигнала не известны.")
+add("J02", {"pair":"same"}, "agreement", "consensus",
+    "Арбитр и боковой судья показали одинаковую оценку.")
+add("J03", {"pair":"different"}, "agreement", "dispute",
+    "Оценки арбитра и бокового судьи различаются.")
+add("J04", {"announcement":"pending"}, "decision", "wait",
+    "Руководитель ковра ещё не объявил оценку; на табло ничего не менять.")
+add("J05", {"agreement":"incomplete","announcement":"known"}, "decision", "clarify",
+    "Не все исходные сигналы известны; уточните объявленную оценку у руководителя ковра.")
+add("J06", {"agreement":"consensus","announcement":"known","chair_match":"yes"},
+    "decision", "confirmed", "Объявленная оценка совпадает с согласованным мнением.")
+add("J07", {"agreement":"consensus","announcement":"known","chair_match":"no"},
+    "decision", "clarify", "Объявление отличается от согласованных оценок; требуется уточнение.")
+add("J08", {"agreement":"dispute","announcement":"known","chair_match":"yes"},
+    "decision", "confirmed", "Руководитель ковра присоединился к одному из двух мнений; получено большинство.")
+add("J09", {"agreement":"dispute","announcement":"known","chair_match":"no"},
+    "decision", "clarify", "Объявленная оценка не совпадает ни с одним мнением; уточните результат консультации судей.")
+add("J10", {"decision":"confirmed","award_kind":"zero"}, "score_action", "keep",
+    "Подтверждена нулевая оценка. Счёт не изменяется.")
+add("J11", {"decision":"confirmed","award_kind":"points"}, "score_action", "add",
+    "Внесите только объявленную и согласованную техническую оценку.")
+add("J12", {"decision":"wait"}, "score_action", "hold",
+    "Нет объявления руководителя; ожидайте.")
+add("J13", {"decision":"clarify"}, "score_action", "hold",
+    "До уточнения нельзя рекомендовать изменение счёта.")
+add("J14", {"score_action":"add","gap":"under"}, "bout_action", "continue",
+    "После начисления разница менее 10 баллов.", TECH_SOURCE)
+add("J15", {"score_action":"add","gap":"reached"}, "bout_action", "alert",
+    "После начисления достигнута разница 10 и более; сообщите руководителю ковра, не останавливая схватку самостоятельно.", TECH_SOURCE)
+add("J16", {"score_action":"keep"}, "bout_action", "unchanged",
+    "Нулевое решение не меняет счёт.")
+add("J17", {"score_action":"hold"}, "bout_action", "unchanged",
+    "Счёт сохранён до объявления или уточнения.")
+
+# Секундомер: сигнал арбитра, фактическое состояние и остаток времени.
+add("C01", {"clock_expired":"yes"}, "clock_action", "gong",
+    "Регламентированное время истекло: остановите секундомер и подайте звуковой сигнал.", TIME_SOURCE)
+add("C02", {"clock_expired":"no","signal":"start","clock_running":"no"}, "clock_action", "start",
+    "Получен сигнал к началу/возобновлению, секундомер остановлен.", TIME_SOURCE)
+add("C03", {"clock_expired":"no","signal":"start","clock_running":"yes"}, "clock_action", "keep_running",
+    "Секундомер уже идёт; не сбрасывайте время.", TIME_SOURCE)
+add("C04", {"clock_expired":"no","signal":"stop","clock_running":"yes"}, "clock_action", "stop",
+    "Получен сигнал остановки; остановите отсчёт чистого времени.", TIME_SOURCE)
+add("C05", {"clock_expired":"no","signal":"stop","clock_running":"no"}, "clock_action", "keep_stopped",
+    "Секундомер уже остановлен; сохраните остаток времени.", TIME_SOURCE)
+add("C06", {"clock_expired":"no","signal":"none","clock_running":"yes"}, "clock_action", "keep_running",
+    "Нового сигнала нет; продолжайте текущий отсчёт.", TIME_SOURCE)
+add("C07", {"clock_expired":"no","signal":"none","clock_running":"no"}, "clock_action", "keep_stopped",
+    "Нового сигнала нет; не запускайте секундомер самостоятельно.", TIME_SOURCE)
+
+
+======================================================================
+knowledge.py
+======================================================================
+"""База знаний. Здесь нет алгоритма вывода: только вопросы и продукции."""
+RULES = []
+TOPICS = {}
+QUESTIONS = {}
+RESULTS = {}
+RU = "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316"
+LOCAL = "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+
+def topic(key, title, description, goal):
+    TOPICS[key] = dict(title=title, description=description, goal=goal)
+
+def question(key, title, help_text, **options):
+    QUESTIONS[key] = dict(title=title, help=help_text, options=options)
+
+def result(key, title, action, level="review"):
+    RESULTS[key] = dict(title=title, action=action, level=level)
+
+def rule(id, topic, conditions, fact, value, why, source=LOCAL):
+    """Одна продукция: ЕСЛИ conditions, ТО fact = value."""
+    RULES.append(dict(id=id, topic=topic, conditions=conditions,
+                      fact=fact, value=value, why=why, source=source))
+
+# 1. Допуск. Сначала документы, затем соответствие категории, затем взвешивание.
+topic("admission", "Допуск спортсмена", "Проверить документы, категорию и взвешивание.", "advice")
+question("listed", "Спортсмен включён в заявку или зарегистрирован комиссией?",
+         "Проверьте список участников.", yes="Да", no="Нет", unknown="Не знаю")
+question("medical", "Медицинский допуск подтверждён?",
+         "Учитывайте заключение врача и требования положения.", yes="Да", no="Нет", unknown="Не знаю")
+question("docs", "Все остальные обязательные документы проверены?",
+         "Личность, страховка и другие документы по положению.", yes="Да", no="Нет", unknown="Не знаю")
+question("age", "Возраст и пол соответствуют заявленной категории?",
+         "Сверьте с положением соревнований.", yes="Да", no="Нет", unknown="Не знаю")
+question("weighed", "Спортсмен прошёл официальное взвешивание?",
+         "Не путайте заявленный и подтверждённый вес.", yes="Да", no="Нет", unknown="Не знаю")
+question("weight", "Фактический вес соответствует границам категории?",
+         "Если допуск по весу неясен, выберите «Не знаю».", yes="Да", no="Нет", unknown="Не знаю")
+result("register", "Сначала зарегистрируйте спортсмена", "Передайте заявку комиссии по допуску. До подтверждения не включайте его в жеребьёвку.", "stop")
+result("medical_fail", "Допуск невозможен без медицинского подтверждения", "Направьте спортсмена к ответственному врачу. Не выдавайте допуск самостоятельно.", "stop")
+result("docs_fail", "Не хватает обязательных документов", "Уточните перечень документов и передайте вопрос комиссии.", "stop")
+result("category_fail", "Категория не подходит", "Проверьте допустимую возрастную или весовую категорию по положению; изменение согласуйте с комиссией.", "stop")
+result("weigh_first", "Необходимо взвешивание", "Направьте спортсмена на официальное взвешивание в предусмотренное регламентом время.", "stop")
+result("weight_fail", "Вес не соответствует категории", "Не включайте спортсмена в эту категорию без решения комиссии. Уточните допустимость перевода или выбытия.", "stop")
+result("admit", "Можно рекомендовать допуск", "Передайте подтверждённые сведения комиссии. После её решения спортсмен может участвовать в жеребьёвке.", "ok")
+result("verify", "Нужны дополнительные сведения", "Не принимайте окончательное решение. Уточните неизвестный факт у ответственного лица.", "review")
+rule("A01","admission",{"listed":"no"},"advice","register","Регистрация не подтверждена.",RU+"; общие положения, ст. 7")
+rule("A02","admission",{"listed":"yes","medical":"no"},"advice","medical_fail","Нет подтверждённого медицинского допуска.",RU+"; общие положения, ст. 7")
+rule("A03","admission",{"listed":"yes","medical":"yes","docs":"no"},"advice","docs_fail","Обязательные документы не проверены.",RU+"; общие положения, ст. 7")
+rule("A04","admission",{"listed":"yes","medical":"yes","docs":"yes"},"docs_ok","yes","Регистрация, медицинское подтверждение и остальные документы проверены.",RU+"; общие положения, ст. 7")
+rule("A05","admission",{"docs_ok":"yes","age":"no"},"advice","category_fail","Требования категории не соблюдены.",RU+"; общие положения, ст. 7")
+rule("A06","admission",{"docs_ok":"yes","age":"yes"},"category_ok","yes","Документы и возрастно-половая категория соответствуют требованиям.")
+rule("A07","admission",{"category_ok":"yes","weighed":"no"},"advice","weigh_first","Официальное взвешивание ещё не пройдено.")
+rule("A08","admission",{"category_ok":"yes","weighed":"yes","weight":"no"},"advice","weight_fail","Вес не входит в допустимые границы.",RU+"; Часть II, ст. 6")
+rule("A09","admission",{"category_ok":"yes","weighed":"yes","weight":"yes"},"weight_ok","yes","Взвешивание завершено, вес соответствует категории.")
+rule("A10","admission",{"weight_ok":"yes"},"advice","admit","Проверены все условия учебного профиля допуска.")
+# Неизвестный ответ останавливает консультацию только на достигнутом шаге.
+for i, (q, before) in enumerate([
+    ("listed",{}), ("medical",{"listed":"yes"}), ("docs",{"listed":"yes","medical":"yes"}),
+    ("age",{"docs_ok":"yes"}), ("weighed",{"category_ok":"yes"}),
+    ("weight",{"category_ok":"yes","weighed":"yes"})],11):
+    rule(f"A{i:02}","admission",{**before,q:"unknown"},"advice","verify",
+         "Для следующего решения не хватает подтверждённого факта.")
+
+# 2. Система проведения по числу допущенных и положению.
+topic("format", "Выбор системы проведения", "Подобрать формат весовой категории.", "advice")
+question("roster", "Состав допущенных участников уже утверждён?",
+         "Учитываются допущенные, а не все подавшие заявки.", yes="Да", no="Нет", unknown="Не знаю")
+question("count", "Сколько спортсменов допущено в одной категории?",
+         "Выберите диапазон.", zero="0", one="1", small="2–5", nordic="6–7", eight="8", large="9 и более")
+question("profile8","В положении разрешено прямое выбывание для 8 участников?",
+         "Для ровно восьми участников уточните локальный регламент.", yes="Да", no="Нет", unknown="Не знаю")
+question("power","Число участников равно 16, 32, 64 и т. п.?",
+         "Если нет, нужна процедура приведения сетки к стандартному размеру.", yes="Да", no="Нет", unknown="Не знаю")
+result("close_roster","Уточните окончательный состав","Завершите комиссию и взвешивание, затем повторите консультацию.","stop")
+result("empty","Не формируйте сетку","В категории нет допущенных участников.","stop")
+result("single","Один участник: согласуйте решение","Схватку провести невозможно. Уточните у главного судьи порядок классификации или объединения категорий.","review")
+result("round_robin","Круговая система","Каждый спортсмен встречается с каждым. Определяйте места по результатам всех встреч.","ok")
+result("nordic","Нордическая система: две группы","Распределите номера поочерёдно в A и B. Первые два из каждой группы выходят в перекрёстные полуфиналы, затем финал и одна встреча за бронзу.","ok")
+result("direct","Прямое выбывание","Проведите жеребьёвку, составьте основную сетку, предусмотрите утешительные встречи по регламенту.","ok")
+result("qualification","Прямое выбывание с квалификацией","Рассчитайте квалификационные встречи для приведения к стандартной сетке. Утешительные встречи предусмотрите по правилам.","ok")
+result("format_review","Согласуйте формат","Готового решения в учебном профиле нет. Обратитесь к главному судье и проверьте положение.","review")
+rule("F01","format",{"roster":"no"},"advice","close_roster","Состав ещё может измениться.")
+rule("F02","format",{"roster":"unknown"},"advice","verify","Число допущенных не подтверждено.")
+for id, val, advice, why in [
+    ("F03","zero","empty","Нет участников."),("F04","one","single","Для встречи нужны минимум два спортсмена."),
+    ("F05","small","round_robin","При 2–5 участниках учебный профиль рекомендует одну круговую группу."),
+    ("F06","nordic","nordic","При 6–7 участниках устанавливаются две группы.")]:
+    rule(id,"format",{"roster":"yes","count":val},"advice",advice,why,RU+"; ст. 5 / локальный профиль")
+rule("F07","format",{"roster":"yes","count":"eight","profile8":"yes"},"advice","direct","Локальное положение явно допускает этот формат для 8 участников.")
+rule("F08","format",{"roster":"yes","count":"eight","profile8":"no"},"advice","format_review","Положение не разрешает выбранный формат.")
+rule("F09","format",{"roster":"yes","count":"eight","profile8":"unknown"},"advice","format_review","Для восьми спортсменов не подтверждён регламент.")
+rule("F10","format",{"roster":"yes","count":"large"},"large_bracket","yes","Число участников превышает 8; рекомендовано прямое выбывание.",RU+"; ст. 5")
+rule("F11","format",{"large_bracket":"yes","power":"yes"},"advice","direct","Количество соответствует стандартной сетке.",RU+"; ст. 5, 7")
+rule("F12","format",{"large_bracket":"yes","power":"no"},"advice","qualification","Нужны квалификационные встречи.",RU+"; ст. 5, 7")
+rule("F13","format",{"large_bracket":"yes","power":"unknown"},"advice","verify","Число спортсменов для расчёта сетки не уточнено.")
+
+# 3. Готовность к началу.
+topic("start","Начало соревнований","Что ещё нужно сделать до выхода спортсменов на ковёр?","advice")
+question("admission_done","Комиссия по допуску завершила работу?","Состав участников должен быть подтверждён.",yes="Да",no="Нет",unknown="Не знаю")
+question("draw","Жеребьёвка утверждена, сетки проверены?","Проверьте составы, пары и утверждение ответственным лицом.",yes="Да",no="Нет",unknown="Не знаю")
+question("mat","Ковры распределены и готовы?","Согласован ли порядок проведения встреч?",yes="Да",no="Нет",unknown="Не знаю")
+question("judges","Назначены судейские бригады и ответственное лицо подтвердило готовность?","Секретарь не заменяет главного судью.",yes="Да",no="Нет",unknown="Не знаю")
+result("finish_admission","Завершите допуск","Дождитесь решения комиссии и утверждения участников.","stop")
+result("finish_draw","Проверьте и утвердите сетки","Проведите жеребьёвку по положению, сверяйте пары с утверждённым составом.","stop")
+result("assign_mat","Подготовьте ковры","Распределите категории и очередность схваток, проверьте готовность оборудования.","stop")
+result("assign_judges","Дождитесь готовности судей","Назначьте бригады и получите подтверждение главного судьи.","stop")
+result("start_ok","Можно рекомендовать начало","Сообщите о готовности главному судье и приступайте к вызову только после его разрешения.","ok")
+for i,(q, prior, fail, why) in enumerate([
+    ("admission_done",{},"finish_admission","Комиссия не завершила работу."),
+    ("draw",{"admission_done":"yes"},"finish_draw","Жеребьёвка или сетки не утверждены."),
+    ("mat",{"structure_ok":"yes"},"assign_mat","Ковры не готовы."),
+    ("judges",{"structure_ok":"yes","mat":"yes"},"assign_judges","Судейская готовность не подтверждена.")],1):
+    rule(f"S{i:02}","start",{**prior,q:"no"},"advice",fail,why)
+    rule(f"S{i+4:02}","start",{**prior,q:"unknown"},"advice","verify","Нужно подтвердить готовность этого этапа.")
+rule("S09","start",{"admission_done":"yes","draw":"yes"},"structure_ok","yes","Утверждены состав и сетки.")
+rule("S10","start",{"structure_ok":"yes","mat":"yes","judges":"yes"},"advice","start_ok","Организационные условия учебного профиля выполнены.")
+
+# 4. Неявка: ситуация с исключением для ошибки организатора (ст. 25).
+topic("absence","Спортсмен не вышел на ковёр","Уточнить порядок вызова и возможную причину неявки.","advice")
+question("called","Спортсмен был корректно вызван трижды с интервалом 1 минута?",
+         "Учитывайте установленную процедуру вызова.",yes="Да",no="Нет",unknown="Не знаю")
+question("organizer","Подтверждена вина организаторов в неявке?",
+         "Например, неисправность звука или ошибка при объявлении.",yes="Да",no="Нет",unknown="Не знаю")
+question("next_round","Следующий круг уже начался?","Важен момент, когда обнаружена ошибка.",yes="Да",no="Нет",unknown="Не знаю")
+result("call_again","Соблюдите процедуру вызова","Повторите вызов по правилам, проверьте звук и правильность имени. Не фиксируйте поражение раньше срока.","review")
+result("absence_loss","Передайте неявку судьям для оформления","При соблюдённой процедуре и отсутствии вины организатора судейская коллегия оформляет поражение за неявку.","ok")
+result("redo_bout","Отмените результат несостоявшейся встречи","Сообщите главному судье о подтверждённой ошибке; если следующий круг не начался, встреча должна состояться.","ok")
+result("absence_review","Передайте спор главному судье","Следующий круг начался, автоматическое восстановление встречи не предусмотрено данным сценарием.","review")
+rule("N01","absence",{"called":"no"},"advice","call_again","Не завершена корректная процедура вызова.",RU+"; ст. 25")
+rule("N02","absence",{"called":"unknown"},"advice","verify","Вызовы не подтверждены.")
+rule("N03","absence",{"called":"yes","organizer":"no"},"advice","absence_loss","Процедура соблюдена; вина организатора не установлена.",RU+"; ст. 25")
+rule("N04","absence",{"called":"yes","organizer":"unknown"},"advice","verify","Причину неявки необходимо выяснить.")
+rule("N05","absence",{"called":"yes","organizer":"yes"},"error_confirmed","yes","Установлена ошибка организатора.",RU+"; ст. 25")
+rule("N06","absence",{"error_confirmed":"yes","next_round":"no"},"advice","redo_bout","Ошибка организатора подтверждена до начала следующего круга.",RU+"; ст. 25")
+rule("N07","absence",{"error_confirmed":"yes","next_round":"yes"},"advice","absence_review","Следующий круг уже начался; требуется решение главного судьи.",RU+"; ст. 25")
+rule("N08","absence",{"error_confirmed":"yes","next_round":"unknown"},"advice","verify","Неизвестно, начался ли следующий круг.")
+
+# 5. Классификационные очки: причина завершения уже подтверждена судьёй.
+topic("points","Классификационные баллы","Определить код победы и КБ по подтверждённому результату.","advice")
+question("confirmed","Вид завершения схватки подтверждён судьями?","ЭС не определяет туше, травму или дисквалификацию самостоятельно.",yes="Да",no="Нет",unknown="Не знаю")
+question("method","Как судьи определили вид победы?","Выберите именно основание завершения, а не предположение.",fall="Туше",points="По баллам",technical="Техническое превосходство",other="Другой вид победы")
+question("scored","Проигравший набрал технические баллы?","Укажите наличие баллов согласно официальному результату.",yes="Да",no="Нет",unknown="Не знаю")
+result("confirm_bout","Получите подтверждение результата","Не вносите классификационные баллы до подтверждения основания судьёй.","stop")
+result("vfa","VFA — 5:0","Победителю 5 КБ, проигравшему 0 КБ независимо от его технических баллов.","ok")
+result("vpo","VPO — 3:0","Победителю 3 КБ, проигравшему 0 КБ.","ok")
+result("vpo1","VPO1 — 3:1","Победителю 3 КБ, проигравшему 1 КБ.","ok")
+result("vsu","VSU — 4:0","Победителю 4 КБ, проигравшему 0 КБ.","ok")
+result("vsu1","VSU1 — 4:1","Победителю 4 КБ, проигравшему 1 КБ.","ok")
+result("unsupported","Уточните код у судейской коллегии","Этот вид завершения не входит в текущий набор консультаций; используйте таблицу ст. 42.","review")
+rule("K01","points",{"confirmed":"no"},"advice","confirm_bout","Основание победы не подтверждено.")
+rule("K02","points",{"confirmed":"unknown"},"advice","verify","Подтверждение результата неизвестно.")
+rule("K03","points",{"confirmed":"yes","method":"fall"},"advice","vfa","Подтверждена победа на туше.",RU+"; ст. 42")
+rule("K04","points",{"confirmed":"yes","method":"other"},"advice","unsupported","Для остальных видов требуется проверка таблицы.",RU+"; ст. 42")
+rule("K05","points",{"confirmed":"yes","method":"points"},"score_type","points","Подтверждена победа по баллам.",RU+"; ст. 42")
+rule("K06","points",{"confirmed":"yes","method":"technical"},"score_type","technical","Подтверждено техническое превосходство.",RU+"; ст. 42")
+for i, (kind, scored, out) in enumerate([("points","no","vpo"),("points","yes","vpo1"),("technical","no","vsu"),("technical","yes","vsu1")],7):
+    rule(f"K{i:02}","points",{"score_type":kind,"scored":scored},"advice",out,
+         "КБ зависят от вида победы и наличия ТБ у проигравшего.",RU+"; ст. 42")
+rule("K11","points",{"score_type":"points","scored":"unknown"},"advice","verify","Нужно уточнить технические баллы проигравшего.")
+rule("K12","points",{"score_type":"technical","scored":"unknown"},"advice","verify","Нужно уточнить технические баллы проигравшего.")
+
+# 6. Итоговый протокол.
+topic("protocol","Готовность итогового протокола","Проверить, можно ли передать документ на утверждение.","advice")
+question("all_bouts","Все предусмотренные встречи завершены?","Включая утешительные и медальные, если они предусмотрены.",yes="Да",no="Нет",unknown="Не знаю")
+question("signed_results","Результаты всех встреч подтверждены?","Проверьте записи судейской коллегии.",yes="Да",no="Нет",unknown="Не знаю")
+question("places","Итоговые места и классификационные баллы проверены?","Включая разрешение равенств и спорных случаев.",yes="Да",no="Нет",unknown="Не знаю")
+question("document","Протокол сверен главным секретарём?","Состав, весовые категории, результаты, места.",yes="Да",no="Нет",unknown="Не знаю")
+question("approved","Главный судья утвердил итоговый протокол?","Речь идёт о подтверждении готового документа.",yes="Да",no="Нет",unknown="Не знаю")
+result("finish_bouts","Дождитесь завершения встреч","Проверьте, какие встречи ещё не проведены; итоговый протокол пока не выпускать.","stop")
+result("check_results","Подтвердите результаты","Обратитесь к ответственным судьям по неподтверждённым схваткам.","stop")
+result("check_places","Проверьте места и КБ","Сверьте ранжирование с регламентом. Разрешите спорные ситуации.","stop")
+result("check_doc","Сверьте проект протокола","Главный секретарь должен проверить все категории и результаты.","stop")
+result("sign_doc","Передайте на утверждение","Проект подготовлен; дождитесь утверждения главного судьи перед выпуском.","review")
+result("publish","Протокол готов к выпуску","По сообщённым фактам проверки выполнены и документ утверждён. Выполните установленную процедуру публикации.","ok")
+steps=[("all_bouts",{},"finish_bouts"),("signed_results",{"all_bouts":"yes"},"check_results"),
+       ("places",{"results_ok":"yes"},"check_places"),("document",{"places_ok":"yes"},"check_doc"),
+       ("approved",{"places_ok":"yes","document":"yes"},"sign_doc")]
+for i,(q,prior,fail) in enumerate(steps,1):
+    rule(f"P{i:02}","protocol",{**prior,q:"no"},"advice",fail,"Не подтверждён очередной этап проверки.")
+    rule(f"P{i+5:02}","protocol",{**prior,q:"unknown"},"advice","verify","Необходимо уточнить состояние этого этапа.")
+rule("P11","protocol",{"all_bouts":"yes","signed_results":"yes"},"results_ok","yes","Все встречи завершены и результаты подтверждены.")
+rule("P12","protocol",{"results_ok":"yes","places":"yes"},"places_ok","yes","Результаты и итоговая классификация проверены.")
+rule("P13","protocol",{"places_ok":"yes","document":"yes","approved":"yes"},"advice","publish","Секретарь сверил протокол, главный судья его утвердил.")
+
+# 7. Равный счёт в вольной борьбе по окончании основного времени.
+topic("tie","Равный счёт в схватке","Последовательно проверить критерии определения победителя.","advice")
+question("time_end","Основное время закончилось, счёт равный и нет другого основания победы?",
+         "Сценарий применяется только к завершённому по времени поединку вольной борьбы.",yes="Да",no="Нет",unknown="Не знаю")
+question("quality","У кого выше качество технического действия?",
+         "Сравните оценку действий по судейскому протоколу (а не общий счёт).",red="У красного",blue="У синего",equal="Одинаковое",unknown="Не знаю")
+question("cautions","У кого меньше предупреждений (0)?",
+         "Этот критерий применяется только при равных технических оценках.",red="У красного",blue="У синего",equal="Одинаково",unknown="Не знаю")
+question("last","Кто выполнил последнее техническое действие?",
+         "Не путайте техническое действие с нетехническим начислением.",red="Красный",blue="Синий",unknown="Нет подтверждённого последнего действия")
+result("not_tie","Этот сценарий неприменим","Проверьте основание завершения и счёт по судейскому протоколу.","review")
+result("red_wins","Рекомендуемый победитель — красный","Передайте заключение судьям для подтверждения. Основание приведено в цепочке вывода.","ok")
+result("blue_wins","Рекомендуемый победитель — синий","Передайте заключение судьям для подтверждения. Основание приведено в цепочке вывода.","ok")
+rule("T01","tie",{"time_end":"no"},"advice","not_tie","Условия консультации о равенстве не выполнены.")
+rule("T02","tie",{"time_end":"unknown"},"advice","verify","Не подтверждены условия применения критерия.")
+for id,side in [("T03","red"),("T04","blue")]:
+    rule(id,"tie",{"time_end":"yes","quality":side},"advice",side+"_wins","Выше качество технического действия.",RU+"; Часть II, ст. 32")
+rule("T05","tie",{"time_end":"yes","quality":"equal"},"quality_equal","yes","Качество технических действий одинаково.",RU+"; Часть II, ст. 32")
+rule("T06","tie",{"time_end":"yes","quality":"unknown"},"advice","verify","Нужно сверить качество действий.")
+for id,side in [("T07","red"),("T08","blue")]:
+    rule(id,"tie",{"quality_equal":"yes","cautions":side},"advice",side+"_wins","При равном качестве преимущество у спортсмена с меньшим числом предупреждений.",RU+"; Часть II, ст. 32")
+rule("T09","tie",{"quality_equal":"yes","cautions":"equal"},"cautions_equal","yes","Предупреждения также равны.",RU+"; Часть II, ст. 32")
+rule("T10","tie",{"quality_equal":"yes","cautions":"unknown"},"advice","verify","Нужно сверить предупреждения.")
+for id,side in [("T11","red"),("T12","blue")]:
+    rule(id,"tie",{"cautions_equal":"yes","last":side},"advice",side+"_wins","При равенстве предыдущих критериев выигрывает выполнивший последнее техническое действие.",RU+"; Часть II, ст. 32")
+rule("T13","tie",{"cautions_equal":"yes","last":"unknown"},"advice","verify","Последнее техническое действие не подтверждено; решение требует сверки.")
+
+# Порядок консультаций в меню (порядок не влияет на правила).
+TOPICS = {k:TOPICS[k] for k in ("admission","format","start","absence","tie","points","protocol")}
+
+
+======================================================================
+operator_advice.py
+======================================================================
+"""Подготовка фактов и расчёт предлагаемого счёта; универсальный forward не изменён."""
+from engine import forward
+from judge_knowledge import RULES, VOTES
+
+SCORE_RULES = [r for r in RULES if r["id"].startswith("J")]
+CLOCK_RULES = [r for r in RULES if r["id"].startswith("C")]
+
+def number(value, name, maximum):
+    if isinstance(value, bool) or not str(value).isdigit():
+        raise ValueError(f"{name}: введите целое неотрицательное число.")
+    n = int(value)
+    if n > maximum:
+        raise ValueError(f"{name}: значение должно быть от 0 до {maximum}.")
+    return n
+
+def score_advice(red, blue, referee, side, chair):
+    red, blue = number(red,"Счёт красного",99), number(blue,"Счёт синего",99)
+    if any(v not in VOTES for v in (referee,side,chair)):
+        raise ValueError("Недопустимый сигнал судьи.")
+    # Это подготовка фактов, а не принятие решения за судей.
+    pair = "missing" if "pending" in (referee,side) else "same" if referee == side else "different"
+    inputs = {"pair":pair, "announcement":"pending" if chair=="pending" else "known",
+              "chair_match":"yes" if chair in (referee,side) else "no",
+              "award_kind":"zero" if chair=="zero" else "points"}
+    facts, _ = forward(SCORE_RULES, inputs)
+    proposed = [red, blue]
+    if facts["score_action"] == "add":
+        index = 0 if chair.startswith("red") else 1
+        proposed[index] += int(chair[-1])
+    # Второй проход с дополнительным вычисленным фактом.
+    inputs["gap"] = "reached" if abs(proposed[0]-proposed[1]) >= 10 else "under"
+    facts, trace = forward(SCORE_RULES, inputs)
+    return {"facts":facts,"trace":trace,"before":[red,blue],"proposed":proposed,
+            "difference":abs(proposed[0]-proposed[1]),"referee":referee,"side":side,"chair":chair}
+
+def clock_advice(remaining, running, signal):
+    remaining = number(remaining,"Остаток времени (секунды)",3600)
+    if running not in ("yes","no") or signal not in ("start","stop","none"):
+        raise ValueError("Недопустимое состояние секундомера.")
+    facts, trace = forward(CLOCK_RULES, {"clock_expired":"yes" if remaining==0 else "no",
+                                         "clock_running":running,"signal":signal})
+    return {"facts":facts,"trace":trace,"remaining":remaining}
+
+
+======================================================================
+start.bat
+======================================================================
+@echo off
+cd /d "%~dp0"
+py -3 app.py
+if errorlevel 1 pause
+
+
+======================================================================
+test.bat
+======================================================================
+@echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+python verify_review.py
+pause
+
+
+======================================================================
+tests/audit.py
+======================================================================
+"""Полный перебор конечных доменов и всех достижимых путей диалога."""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from itertools import product
+from knowledge import TOPICS, QUESTIONS, RULES, RESULTS
+from consultation import evaluate, topic_questions
+from judge_knowledge import VOTES, RULES as OP_RULES
+from operator_advice import score_advice, clock_advice
+import json
+
+def audit():
+    rows=[]; covered=set()
+    for topic in TOPICS:
+        qs=topic_questions(topic)
+        combos=0; leaves=0; depth=0; seen=set()
+        for vals in product(*(v["options"] for v in qs.values())):
+            s=evaluate(topic,dict(zip(qs,vals)))
+            assert "result" in s
+            combos+=1
+        def walk(a):
+            nonlocal leaves,depth
+            s=evaluate(topic,a)
+            if "result" in s:
+                leaves+=1;depth=max(depth,len(a))
+                seen.update(r["id"] for r in s["trace"])
+                return
+            q=s["question"]
+            assert q not in a
+            for v in QUESTIONS[q]["options"]:walk({**a,q:v})
+        walk({})
+        expected={r["id"] for r in RULES if r["topic"]==topic}
+        assert seen==expected
+        covered.update(seen)
+        rows.append(dict(topic=topic,rules=len(expected),activated=len(seen),full_combinations=combos,
+                         dialogue_paths=leaves,max_questions=depth))
+    seen=set()
+    score_cases=0
+    for scores in [(0,0),(8,0),(0,8)]:
+        for a,b,c in product(VOTES,repeat=3):
+            s=score_advice(*scores,a,b,c)
+            seen.update(r["id"] for r in s["trace"])
+            score_cases+=1
+    clock_cases=0
+    for values in product([0,1],["yes","no"],["start","stop","none"]):
+        s=clock_advice(*values)
+        seen.update(r["id"] for r in s["trace"])
+        clock_cases+=1
+    assert seen=={r["id"] for r in OP_RULES}
+    totals={key:sum(row[key] for row in rows) for key in ("rules","activated","full_combinations","dialogue_paths")}
+    return {"topics":rows,"totals":totals, "operator":{"rules":len(OP_RULES),"activated":len(seen),"score_cases":score_cases,"clock_cases":clock_cases},
+            "total_rules":totals["rules"]+len(OP_RULES),"total_activated":totals["activated"]+len(seen)}
+if __name__=="__main__":print(json.dumps(audit(),ensure_ascii=False,indent=2))
+
+
+======================================================================
+tests/test_advisor.py
+======================================================================
+import unittest
+from itertools import product
+from http.client import HTTPConnection
+from threading import Thread
+from urllib.parse import urlencode
+from http.server import ThreadingHTTPServer
+from engine import forward, Conflict
+from knowledge import TOPICS, QUESTIONS, RULES, RESULTS
+from consultation import evaluate, replay, topic_questions
+from app import Handler
+
+class ExpertTests(unittest.TestCase):
+    def test_unique_rules(self):
+        self.assertGreaterEqual(len(RULES),40)
+        self.assertEqual(len(RULES),len({r["id"] for r in RULES}))
+        for r in RULES:
+            self.assertTrue(r["conditions"] and r["why"] and r["source"])
+            self.assertIn(r["topic"],TOPICS)
+            if r["fact"]=="advice":self.assertIn(r["value"],RESULTS)
+            self.assertNotIn(r["fact"],QUESTIONS)
+            for k,v in r["conditions"].items():
+                if k in QUESTIONS:self.assertIn(v,QUESTIONS[k]["options"])
+                else:self.assertTrue(any(x["topic"]==r["topic"] and x["fact"]==k and x["value"]==v for x in RULES))
+    def test_complete_admission(self):
+        a={k:"yes" for k in topic_questions("admission")}
+        s=evaluate("admission",a)
+        self.assertEqual(s["result"],"admit")
+        self.assertEqual([r["id"] for r in s["trace"]],["A04","A06","A09","A10"])
+    def test_admission_short_circuit(self):
+        self.assertEqual(evaluate("admission",{"listed":"yes","medical":"no"})["result"],"medical_fail")
+    def test_format_nordic(self):
+        self.assertEqual(evaluate("format",{"roster":"yes","count":"nordic"})["result"],"nordic")
+    def test_format_exact8(self):
+        self.assertEqual(evaluate("format",{"roster":"yes","count":"eight"})["question"],"profile8")
+        self.assertEqual(evaluate("format",{"roster":"yes","count":"eight","profile8":"no"})["result"],"format_review")
+    def test_format_qualification(self):
+        self.assertEqual(evaluate("format",{"roster":"yes","count":"large","power":"no"})["result"],"qualification")
+    def test_start(self):
+        self.assertEqual(evaluate("start",{"admission_done":"yes","draw":"yes","mat":"no"})["result"],"assign_mat")
+    def test_absence_exception(self):
+        s=evaluate("absence",{"called":"yes","organizer":"yes","next_round":"no"})
+        self.assertEqual(s["result"],"redo_bout")
+        self.assertEqual([r["id"] for r in s["trace"]],["N05","N06"])
+    def test_absence_next_round(self):
+        self.assertEqual(evaluate("absence",{"called":"yes","organizer":"yes","next_round":"yes"})["result"],"absence_review")
+    def test_tie(self):
+        s=evaluate("tie",{"time_end":"yes","quality":"equal","cautions":"equal","last":"blue"})
+        self.assertEqual(s["result"],"blue_wins")
+        self.assertEqual([r["id"] for r in s["trace"]],["T05","T09","T12"])
+    def test_tie_quality_priority(self):
+        self.assertEqual(evaluate("tie",{"time_end":"yes","quality":"red","cautions":"blue","last":"blue"})["result"],"red_wins")
+    def test_points(self):
+        self.assertEqual(evaluate("points",{"confirmed":"yes","method":"technical","scored":"yes"})["result"],"vsu1")
+    def test_fall_no_extra_question(self):
+        self.assertEqual(evaluate("points",{"confirmed":"yes","method":"fall"})["result"],"vfa")
+    def test_protocol(self):
+        a={k:"yes" for k in topic_questions("protocol")};a["approved"]="no"
+        self.assertEqual(evaluate("protocol",a)["result"],"sign_doc")
+        a["approved"]="yes"
+        self.assertEqual(evaluate("protocol",a)["result"],"publish")
+    def test_unknown(self):
+        self.assertEqual(evaluate("admission",{"listed":"unknown"})["result"],"verify")
+    def test_conflict_detected(self):
+        r=[dict(id="1",conditions={"x":"yes"},fact="y",value="yes"),
+           dict(id="2",conditions={"x":"yes"},fact="y",value="no")]
+        with self.assertRaises(Conflict):forward(r,{"x":"yes"})
+    def test_replay(self):
+        with self.assertRaises(ValueError):replay("admission",[("medical","yes")])
+        with self.assertRaises(ValueError):evaluate("admission",{"listed":"invalid"})
+    def test_exhaustive_full_inputs(self):
+        # Каждая комбинация полных допустимых входных значений должна дать вывод без конфликта.
+        for topic in TOPICS:
+            qs=topic_questions(topic)
+            for values in product(*(q["options"] for q in qs.values())):
+                s=evaluate(topic,dict(zip(qs,values)))
+                self.assertIn("result",s,(topic,values,s))
+    def test_all_dialogue_paths(self):
+        activated=set();leaves=0
+        def walk(topic,answers):
+            nonlocal leaves
+            s=evaluate(topic,answers)
+            if "result" in s:
+                leaves+=1;activated.update(r["id"] for r in s["trace"])
+                return
+            self.assertIn("question",s,(topic,answers))
+            key=s["question"];self.assertNotIn(key,answers)
+            for v in QUESTIONS[key]["options"]:
+                walk(topic,{**answers,key:v})
+        for topic in TOPICS:walk(topic,{})
+        self.assertEqual(activated,{r["id"] for r in RULES})
+
+class HTTPTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        cls.thread=Thread(target=cls.server.serve_forever,daemon=True);cls.thread.start()
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown();cls.server.server_close()
+    def request(self,method,path,fields=None):
+        c=HTTPConnection("127.0.0.1",self.server.server_port)
+        c.request(method,path,body=urlencode(fields,doseq=True) if fields else None,
+                  headers={"Content-Type":"application/x-www-form-urlencoded"})
+        r=c.getresponse();out=r.read().decode();c.close();return r.status,out
+    def test_home_and_rules(self):
+        for path, phrase in [("/","Что нужно решить?"),("/rules","109 продукционных правил"),("/style.css","box-sizing")]:
+            code,html=self.request("GET",path);self.assertEqual(code,200);self.assertIn(phrase,html)
+    def test_dialogue_and_back(self):
+        code,html=self.request("GET","/consult?topic=absence")
+        self.assertIn("Вопрос 1",html)
+        code,html=self.request("POST","/consult",{"topic":"absence","question":"called","answer":"yes"})
+        self.assertIn("Вопрос 2",html)
+        code,html=self.request("POST","/consult",{"topic":"absence","a":["called:yes"],"question":"organizer","answer":"yes"})
+        self.assertIn("Вопрос 3",html)
+        code,html=self.request("POST","/consult",{"topic":"absence","a":["called:yes","organizer:yes"],"question":"next_round","answer":"no"})
+        self.assertIn("Отмените результат",html);self.assertIn("N05",html);self.assertIn("N06",html)
+        code,html=self.request("POST","/consult",{"topic":"absence","a":["called:yes","organizer:yes","next_round:no"],"action":"back"})
+        self.assertIn("Вопрос 3",html)
+    def test_invalid_request(self):
+        code,_=self.request("POST","/consult",{"topic":"absence","question":"next_round","answer":"no"})
+        self.assertEqual(code,400)
+
+if __name__=="__main__":unittest.main()
+
+
+======================================================================
+tests/test_operator.py
+======================================================================
+import unittest
+from itertools import product
+from http.client import HTTPConnection
+from threading import Thread
+from urllib.parse import urlencode
+from http.server import ThreadingHTTPServer
+from app import Handler
+from judge_knowledge import VOTES, RULES
+from operator_advice import score_advice, clock_advice
+
+class OperatorTests(unittest.TestCase):
+    def test_referee_only_wait(self):
+        r=score_advice(8,0,"red2","pending","pending")
+        self.assertEqual(r["facts"]["decision"],"wait")
+        self.assertEqual(r["proposed"],[8,0])
+    def test_disagree_no_points(self):
+        r=score_advice(8,0,"red2","zero","zero")
+        self.assertEqual(r["facts"]["score_action"],"keep")
+        self.assertEqual(r["proposed"],[8,0])
+        self.assertEqual([x["id"] for x in r["trace"]],["J03","J08","J10","J16"])
+    def test_disagree_points_threshold(self):
+        r=score_advice(8,0,"red2","zero","red2")
+        self.assertEqual(r["proposed"],[10,0])
+        self.assertEqual(r["facts"]["bout_action"],"alert")
+    def test_different_sides(self):
+        r=score_advice(3,3,"red2","blue4","blue4")
+        self.assertEqual(r["proposed"],[3,7])
+        self.assertEqual(r["facts"]["bout_action"],"continue")
+    def test_equal_but_unannounced(self):
+        r=score_advice(2,2,"red2","red2","pending")
+        self.assertEqual(r["facts"]["score_action"],"hold")
+    def test_equal_announced(self):
+        r=score_advice(1,2,"blue4","blue4","blue4")
+        self.assertEqual(r["proposed"],[1,6])
+    def test_chair_third_option(self):
+        r=score_advice(2,3,"red2","blue4","red1")
+        self.assertEqual(r["facts"]["decision"],"clarify")
+        self.assertEqual(r["proposed"],[2,3])
+    def test_expired_clock(self):
+        self.assertEqual(clock_advice(0,"yes","none")["facts"]["clock_action"],"gong")
+    def test_start_clock(self):
+        self.assertEqual(clock_advice(42,"no","start")["facts"]["clock_action"],"start")
+    def test_stop_clock(self):
+        self.assertEqual(clock_advice(42,"yes","stop")["facts"]["clock_action"],"stop")
+    def test_invalid_input(self):
+        with self.assertRaises(ValueError):score_advice(-1,0,"red2","zero","zero")
+        with self.assertRaises(ValueError):score_advice(1,0,"invalid","zero","zero")
+        with self.assertRaises(ValueError):clock_advice(3601,"yes","none")
+    def test_exhaustive_operator(self):
+        seen=set()
+        for scores in [(0,0),(8,0),(0,8)]:
+            for a,b,c in product(VOTES,repeat=3):
+                r=score_advice(*scores,a,b,c);f=r["facts"]
+                self.assertIn(f["score_action"],{"add","keep","hold"})
+                expected = list(scores)
+                if "pending" not in (a,b,c) and c in (a,b):
+                    if c != "zero":expected[0 if c.startswith("red") else 1]+=int(c[-1])
+                self.assertEqual(r["proposed"],expected)
+                seen.update(x["id"] for x in r["trace"])
+        for remaining, running, signal in product([0,1],["yes","no"],["start","stop","none"]):
+            s=clock_advice(remaining,running,signal)
+            self.assertIn("clock_action",s["facts"])
+            seen.update(x["id"] for x in s["trace"])
+        self.assertEqual(seen,{r["id"] for r in RULES})
+    def test_http_operator(self):
+        srv=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        thread=Thread(target=srv.serve_forever,daemon=True);thread.start()
+        try:
+            def request(method,path,fields=None):
+                c=HTTPConnection("127.0.0.1",srv.server_port)
+                c.request(method,path,body=urlencode(fields) if fields else None,
+                          headers={"Content-Type":"application/x-www-form-urlencoded"})
+                r=c.getresponse();out=r.read().decode();c.close();return r.status,out
+            status,html=request("GET","/operator")
+            self.assertEqual(status,200);self.assertIn("Согласование оценок",html)
+            status,html=request("POST","/operator/score",{"red":8,"blue":0,"referee":"red2","side":"zero","chair":"red2"})
+            self.assertEqual(status,200);self.assertIn("J15",html);self.assertIn("Разница: 10",html)
+            status,html=request("POST","/operator/clock",{"remaining":0,"running":"yes","signal":"none"})
+            self.assertEqual(status,200);self.assertIn("C01",html)
+        finally:
+            srv.shutdown();srv.server_close()
+
+
+======================================================================
+tests/test_review.py
+======================================================================
+"""Именованные контрольные случаи по замечаниям к курсовой."""
+import unittest
+from knowledge import RULES
+from judge_knowledge import RULES as OP_RULES
+from consultation import evaluate
+from operator_advice import score_advice, clock_advice
+
+# Ожидаемые результаты заданы независимо от машины вывода.
+# Ст. 32 ч. II, приказ Минспорта России от 16.04.2026 № 316.
+# Для неполных фактов применяется локальная защитная ветвь модели.
+TIE_SOURCE = "Приказ Минспорта России от 16.04.2026 № 316, часть II, ст. 32, табл. 6"
+TIE_CASES = [
+    ("R01", {"time_end":"no"}, "not_tie", ["T01"], "Граница применимости: нет условия равенства по окончании времени"),
+    ("R02", {"time_end":"unknown"}, "verify", ["T02"], "Локальная ветвь: не подтверждена применимость"),
+    ("R03", {"time_end":"yes","quality":"red"}, "red_wins", ["T03"], "Критерий 1"),
+    ("R04", {"time_end":"yes","quality":"blue"}, "blue_wins", ["T04"], "Критерий 1"),
+    ("R05", {"time_end":"yes","quality":"unknown"}, "verify", ["T06"], "Локальная ветвь: неизвестно качество"),
+    ("R06", {"time_end":"yes","quality":"equal","cautions":"red"}, "red_wins", ["T05","T07"], "Критерий 2"),
+    ("R07", {"time_end":"yes","quality":"equal","cautions":"blue"}, "blue_wins", ["T05","T08"], "Критерий 2"),
+    ("R08", {"time_end":"yes","quality":"equal","cautions":"unknown"}, "verify", ["T05","T10"], "Локальная ветвь: неизвестны предупреждения"),
+    ("R09", {"time_end":"yes","quality":"equal","cautions":"equal","last":"red"}, "red_wins", ["T05","T09","T11"], "Критерий 3"),
+    ("R10", {"time_end":"yes","quality":"equal","cautions":"equal","last":"blue"}, "blue_wins", ["T05","T09","T12"], "Критерий 3"),
+    ("R11", {"time_end":"yes","quality":"equal","cautions":"equal","last":"unknown"}, "verify", ["T05","T09","T13"], "Локальная ветвь: неизвестно последнее действие"),
+    ("R12", {"time_end":"yes","quality":"red","cautions":"blue","last":"blue"}, "red_wins", ["T03"], "Приоритет критерия 1 над 2 и 3"),
+    ("R13", {"time_end":"yes","quality":"equal","cautions":"blue","last":"red"}, "blue_wins", ["T05","T08"], "Приоритет критерия 2 над 3"),
+    ("R14", {"time_end":"yes","quality":"blue","cautions":"red","last":"red"}, "blue_wins", ["T04"], "Приоритет критерия 1 над 2 и 3"),
+    ("R15", {"time_end":"yes","quality":"equal","cautions":"red","last":"blue"}, "red_wins", ["T05","T07"], "Приоритет критерия 2 над 3"),
+]
+
+CLOCK_CASES = [
+    ("C01",0,"yes","none","gong"),
+    ("C02",42,"no","start","start"),
+    ("C03",42,"yes","start","keep_running"),
+    ("C04",42,"yes","stop","stop"),
+    ("C05",42,"no","stop","keep_stopped"),
+    ("C06",42,"yes","none","keep_running"),
+    ("C07",42,"no","none","keep_stopped"),
+]
+# При нулевом остатке сигнал/состояние уже не определяют результат.
+CLOCK_CASES += [("C01",0,r,s,"gong") for r in ("yes","no")
+                for s in ("start","stop","none") if (r,s)!=("yes","none")]
+
+def signature(rule):
+    return (rule["topic"], tuple(sorted(rule["conditions"].items())),
+            rule["fact"], rule["value"])
+
+class ReviewTests(unittest.TestCase):
+    def test_global_unique_productions(self):
+        rules=RULES+OP_RULES
+        self.assertEqual(len(rules),109)
+        self.assertGreaterEqual(len(rules),40)
+        self.assertEqual(len({r["id"] for r in rules}),len(rules))
+        self.assertEqual(len({signature(r) for r in rules}),len(rules))
+
+    def test_tie_all_terminal_paths(self):
+        for case,answers,expected,trace,reason in TIE_CASES[:11]:
+            with self.subTest(case=case):
+                result=evaluate("tie",answers)
+                self.assertEqual(result["result"],expected)
+                self.assertEqual([r["id"] for r in result["trace"]],trace)
+
+    def test_tie_priority(self):
+        for case,answers,expected,trace,reason in TIE_CASES[11:]:
+            with self.subTest(case=case):
+                result=evaluate("tie",answers)
+                self.assertEqual(result["result"],expected)
+                self.assertEqual([r["id"] for r in result["trace"]],trace)
+
+    def test_all_clock_decisions(self):
+        for rule,seconds,running,signal,expected in CLOCK_CASES:
+            with self.subTest(rule=rule,seconds=seconds,running=running,signal=signal):
+                result=clock_advice(seconds,running,signal)
+                self.assertEqual(result["facts"]["clock_action"],expected)
+                self.assertEqual([r["id"] for r in result["trace"]],[rule])
+
+    def test_operator_illustration(self):
+        result=score_advice(0,0,"red4","red2","red2")
+        self.assertEqual(result["proposed"],[2,0])
+        self.assertEqual(result["facts"]["bout_action"],"continue")
+        self.assertEqual([r["id"] for r in result["trace"]],["J03","J08","J11","J14"])
+
+    def test_unknown_all_admission_steps(self):
+        keys=("listed","medical","docs","age","weighed","weight")
+        for i,k in enumerate(keys):
+            with self.subTest(question=k):
+                result=evaluate("admission",{**{x:"yes" for x in keys[:i]},k:"unknown"})
+                self.assertEqual(result["result"],"verify")
+                self.assertEqual(result["trace"][-1]["id"],f"A{11+i:02}")
+
+
+======================================================================
+verify_review.py
+======================================================================
+"""Воспроизводимый запуск тестов и формирование артефактов проверки."""
+import json
+import hashlib
+from pathlib import Path
+import subprocess
+import sys
+import platform
+import os
+from datetime import datetime, timezone
+
+ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT/"tests"))
+from audit import audit
+from test_review import TIE_CASES, TIE_SOURCE, CLOCK_CASES, signature
+from knowledge import RULES
+from judge_knowledge import RULES as OP_RULES
+from consultation import evaluate
+from operator_advice import score_advice, clock_advice
+from engine import Conflict, forward
+
+def dump(name, data):
+    (ROOT/name).write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+
+def main():
+    run=subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-v"],
+                       cwd=ROOT,env={**os.environ,"PYTHONIOENCODING":"utf-8"},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                       encoding="utf-8",errors="replace")
+    metadata=f"Python {platform.python_version()} | {datetime.now(timezone.utc).isoformat()}\n"
+    if run.returncode:
+        (ROOT/"TEST_RESULTS.txt").write_text(metadata+run.stdout,encoding="utf-8")
+        print(run.stdout)
+        return run.returncode
+    rules=RULES+OP_RULES
+    coverage=audit()
+    dump("AUDIT.json", coverage)
+    dump("RULE_REGISTRY.json", rules)
+    tie=[]
+    for case,answers,expected,trace,reason in TIE_CASES:
+        s=evaluate("tie",answers)
+        actual_trace=[r["id"] for r in s["trace"]]
+        passed=s["result"]==expected and actual_trace==trace
+        assert passed,case
+        tie.append(dict(case=case,input=answers,source=TIE_SOURCE,criterion=reason,
+                        expected=expected,actual=s["result"],expected_trace=trace,
+                        actual_trace=actual_trace,passed=passed))
+    clock=[]
+    for rule,seconds,running,signal,expected in CLOCK_CASES:
+        s=clock_advice(seconds,running,signal)
+        actual_trace=[r["id"] for r in s["trace"]]
+        assert s["facts"]["clock_action"]==expected and actual_trace==[rule]
+        clock.append(dict(rule=rule,seconds=seconds,running=running,signal=signal,
+                          expected=expected,actual=s["facts"]["clock_action"],trace=actual_trace,passed=True))
+    score=[]
+    for case,args,proposed,action in [
+        ("O1",(8,0,"red2","zero","pending"),[8,0],"hold"),
+        ("O2",(8,0,"red2","zero","zero"),[8,0],"keep"),
+        ("O3",(8,0,"red2","zero","red2"),[10,0],"add"),
+        ("O4",(0,0,"red4","red2","red2"),[2,0],"add"),
+    ]:
+        s=score_advice(*args)
+        assert s["proposed"]==proposed and s["facts"]["score_action"]==action
+        score.append(dict(case=case,input=args,expected_score=proposed,actual_score=s["proposed"],
+                          expected_action=action,actual_action=s["facts"]["score_action"],
+                          bout_action=s["facts"]["bout_action"],trace=[r["id"] for r in s["trace"]],passed=True))
+    dialogue=[]
+    answers={}
+    for key,value in [("called","yes"),("organizer","yes"),("next_round","no")]:
+        s=evaluate("absence",answers)
+        assert s["question"]==key
+        answers[key]=value
+        s=evaluate("absence",answers)
+        dialogue.append(dict(answer={key:value},facts=s["facts"],trace=[r["id"] for r in s["trace"]],
+                             next_question=s.get("question"),result=s.get("result")))
+    assert dialogue[-1]["result"]=="redo_bout"
+    conflict_rules=[dict(id="X1",conditions={"x":"yes"},fact="y",value="yes"),
+                    dict(id="X2",conditions={"x":"yes"},fact="y",value="no")]
+    try:
+        forward(conflict_rules,{"x":"yes"})
+    except Conflict as exc:
+        conflict={"expected":"Conflict","actual":type(exc).__name__,"message":str(exc)}
+    else:
+        raise AssertionError("Conflict was not detected")
+    evidence=dict(rule_count=len(rules),unique_ids=len({r["id"] for r in rules}),
+                  unique_productions=len({signature(r) for r in rules}),
+                  rule_files_sha256={f:hashlib.sha256((ROOT/f).read_bytes()).hexdigest()
+                    for f in ("knowledge.py","judge_knowledge.py")},
+                  tie_cases=tie,clock_cases=clock,score_cases=score,
+                  dialogue=dialogue,conflict=conflict,coverage=coverage)
+    assert evidence["rule_count"]==evidence["unique_ids"]==evidence["unique_productions"]==109
+    dump("REVIEW_EVIDENCE.json",evidence)
+    summary=(
+        "\nREVIEW EVIDENCE\n"
+        f"Rules: {len(rules)}; unique IDs: {evidence['unique_ids']}; unique logical signatures: {evidence['unique_productions']}\n"
+        f"Tie cases: {len(tie)} passed; clock cases: {len(clock)} passed; score cases: {len(score)} passed\n"
+        f"Conflict: {conflict['actual']} ({conflict['message']})\n"
+        f"Dialogue: {dialogue[-1]['result']}; activated {dialogue[-1]['trace']}\n"
+        "See REVIEW_EVIDENCE.json, RULE_REGISTRY.json and AUDIT.json for details.\n"
+        + "\n".join(f"{r['case']}: {r['actual']}, trace={','.join(r['actual_trace'])}, PASS" for r in tie)+"\n")
+    (ROOT/"TEST_RESULTS.txt").write_text(metadata+run.stdout+summary,encoding="utf-8")
+    print(run.stdout+summary)
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
+
+
+======================================================================
+web/style.css
+======================================================================
+*{box-sizing:border-box}body{margin:0;color:#253343;background:#f4f6f7;font:16px/1.5 Arial,sans-serif}a{color:#235e88;text-decoration:none}a:hover{text-decoration:underline}header{background:#fff;border-bottom:1px solid #d5dde2}.top{max-width:1070px;margin:auto;padding:17px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-weight:800;letter-spacing:1px;color:#213949;font-size:19px}.brand span{font-weight:400;letter-spacing:0;font-size:17px;margin-left:5px;color:#61717d}nav a{font-size:14px;color:#40586b;margin-left:25px}main{max-width:1070px;margin:0 auto;padding:32px 26px 40px;min-height:570px}h1{font-size:32px;line-height:1.2;margin:7px 0 15px;font-weight:650}h2{font-size:20px;line-height:1.35;margin:0 0 10px}p{margin:0 0 14px}.eyebrow{font-size:12px;letter-spacing:1.4px;color:#45677b;font-weight:bold;margin:0 0 6px}.lead{max-width:690px;margin-bottom:26px}.lead p:last-child,.help{color:#60727d}.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.topic{display:flex;align-items:center;gap:16px;padding:20px;background:#fff;border:1px solid #d3dfe4;border-radius:6px;color:#243746;min-height:118px}.topic:hover{background:#fafdff;text-decoration:none;border-color:#487797}.topic h2{font-size:18px;margin:0 0 5px}.topic p{margin:0;font-size:14px;color:#62727e}.num{font-size:13px;color:#71838d;align-self:start;padding-top:3px}.arrow{margin-left:auto;color:#45779a;font-size:20px}.notice{margin-top:22px;border-left:3px solid #7898ad;background:#eaf0f4;color:#415866;padding:12px 16px;font-size:14px}.backlink{display:inline-block;margin-bottom:20px;font-size:14px}.workspace{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}.panel{background:#fff;border:1px solid #d6dfe4;border-radius:6px;padding:22px;margin-bottom:15px}.step{font-size:13px;color:#496a82;font-weight:bold;margin-bottom:14px}.panel h2{font-size:24px;margin:0 0 14px}.sidebar h2{font-size:17px}.options{display:flex;flex-direction:column;gap:9px;margin:25px 0}.option{display:flex;justify-content:space-between;text-align:left;background:#fff;color:#243746;border:1px solid #b6c8d3;border-radius:4px;padding:14px 16px;font:inherit;cursor:pointer}.option:hover,.option:focus{background:#e8f1f7;border-color:#356c91}.option span{color:#55778f}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}.secondary,.primary{display:inline-block;font:inherit;font-size:14px;padding:9px 13px;border:1px solid #b5c3cb;border-radius:4px;background:#fff;color:#35546a;cursor:pointer}.primary{background:#285779;border-color:#285779;color:#fff}.history{padding-left:22px;margin:10px 0}.history li{padding:9px 0;border-bottom:1px solid #e4e9ec;font-size:13px}.history span,.history strong{display:block}.history strong{margin-top:3px;color:#2e5e7d}.empty{font-size:14px;color:#7a8a94}.result{border-left:5px solid #9a7a3a}.result.ok{border-left-color:#3a8261}.result.stop{border-left-color:#a34e49}.status{font-size:11px;font-weight:bold;letter-spacing:.8px;color:#7c662c}.ok .status{color:#356b50}.stop .status{color:#9e3b38}.action{font-size:17px}.explanation h2{font-size:20px}.trace{padding-left:22px;margin:0}.trace li{padding:10px 0;border-bottom:1px solid #e5e9ec}.rule-name{font-weight:bold;font-size:15px}.trace p{font-size:13px;margin:6px 0}.trace small{font-size:12px;color:#61737f}details{margin:12px 0}summary{cursor:pointer;font-weight:bold}summary span{float:right;color:#71838a;font-weight:normal;font-size:14px}footer{max-width:1070px;margin:auto;border-top:1px solid #d7dfe3;padding:16px 26px;color:#687b85;font-size:12px}button:focus-visible,a:focus-visible{outline:2px solid #3177a7;outline-offset:3px}@media(max-width:720px){.top{padding:14px 18px;flex-wrap:wrap}nav a{margin:0 20px 0 0}main{padding:24px 18px}.topics,.workspace{grid-template-columns:1fr}h1{font-size:27px}.topic{min-height:90px}}
+
+.operator-topic{border-color:#6f98b2;background:#f8fcff}.judge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0}.judge-grid label,.scoreboard label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:bold}.judge-grid select,.judge-grid input,.scoreboard input{font:inherit;padding:10px;border:1px solid #b6c8d3;border-radius:4px;background:white;color:#253343;min-width:0;width:100%}.scoreboard{display:flex;justify-content:center;align-items:center;gap:14px;margin:18px auto;max-width:400px}.scoreboard label,.scoreboard strong{flex:1;text-align:center;padding:12px;border-radius:4px}.scoreboard strong{font-size:32px}.redscore{background:#fbe8e8;color:#9e3b38}.bluescore{background:#e5eef9;color:#235e88}.scoreboard input{text-align:center;font-size:24px}.notice.warning{background:#fff0d6;border-color:#bc8b2f;color:#71501a} @media(max-width:720px){.judge-grid{grid-template-columns:1fr}}
+
+
+======================================================================
+webui.py
+======================================================================
+"""Представление: безопасное формирование HTML; бизнес-правил здесь нет."""
+from html import escape
+from knowledge import TOPICS, QUESTIONS, RESULTS, RULES
+from consultation import evaluate, label
+
+def e(value):
+    return escape(str(value), quote=True)
+
+def shell(title, main):
+    return f"""<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)} — MATFLOW Советник</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><div class="top"><a href="/" class="brand">MATFLOW <span>Советник</span></a><nav><a href="/">Консультации</a><a href="/operator">Секундометрист</a><a href="/rules">База знаний</a></nav></div></header>
+<main>{main}</main><footer>Учебная экспертная система · Вольная борьба · Окончательное решение принимает судейская коллегия</footer></body></html>"""
+
+def home():
+    cards = "".join(f'<a class="topic" href="/consult?topic={e(k)}"><span class="num">{i:02}</span><div><h2>{e(t["title"])}</h2><p>{e(t["description"])}</p></div><b class="arrow">→</b></a>'
+                    for i,(k,t) in enumerate(TOPICS.items(),1))
+    cards += '<a class="topic operator-topic" href="/operator"><span class="num">08</span><div><h2>Помощник секундометриста</h2><p>Судейские сигналы, согласование оценок, счёт и время.</p></div><b class="arrow">→</b></a>'
+    return shell("Консультации",f'<div class="lead"><p class="eyebrow">ПОМОЩНИК СЕКРЕТАРЯ</p><h1>Что нужно решить?</h1><p>Выберите ситуацию. Ответьте на несколько уточняющих вопросов и получите рекомендацию со ссылками на правила.</p></div><div class="topics">{cards}</div><aside class="notice">Если информации недостаточно, выберите «Не знаю». Система не будет угадывать и подскажет, что уточнить.</aside>')
+
+def hidden(topic, answers):
+    return f'<input type="hidden" name="topic" value="{e(topic)}">' + "".join(
+        f'<input type="hidden" name="a" value="{e(k)}:{e(v)}">' for k,v in answers.items())
+
+def history(answers):
+    if not answers:
+        return '<p class="empty">Здесь появятся ваши ответы.</p>'
+    return '<ol class="history">' + "".join(
+        f'<li><span>{e(QUESTIONS[k]["title"])}</span><strong>{e(label(k,v))}</strong></li>'
+        for k,v in answers.items()) + '</ol>'
+
+def trace_html(trace):
+    items = ""
+    for r in trace:
+        conditions = "; ".join((QUESTIONS[k]["title"]+" — "+label(k,v)) if k in QUESTIONS else label(k,v)
+                               for k,v in r["conditions"].items())
+        items += f'<li><div class="rule-name">{e(r["id"])} · {e(r["why"])}</div><p><b>Если:</b> {e(conditions)}</p><p><b>То:</b> {e(label(r["fact"],r["value"]))}</p><small>{e(r["source"])}</small></li>'
+    return '<ol class="trace">' + items + '</ol>'
+
+def consultation_page(topic, answers):
+    state = evaluate(topic, answers)
+    t = TOPICS[topic]
+    head = f'<a class="backlink" href="/">← Все консультации</a><p class="eyebrow">КОНСУЛЬТАЦИЯ</p><h1>{e(t["title"])}</h1>'
+    fields = hidden(topic, answers)
+    back = f'<form method="post" action="/consult">{fields}<button class="secondary" name="action" value="back">← Назад на вопрос</button></form>' if answers else ""
+    if "question" in state:
+        key = state["question"]
+        q = QUESTIONS[key]
+        options = "".join(f'<button class="option" name="answer" value="{e(v)}">{e(text)} <span>→</span></button>'
+                          for v,text in q["options"].items())
+        content = f'<section class="panel"><div class="step">Вопрос {len(answers)+1}</div><h2>{e(q["title"])}</h2><p class="help">{e(q["help"])}</p><form method="post" action="/consult">{fields}<input type="hidden" name="question" value="{e(key)}"><div class="options">{options}</div></form><div class="controls">{back}<a class="secondary" href="/consult?topic={e(topic)}">Начать заново</a></div></section>'
+    elif "result" in state:
+        res = RESULTS[state["result"]]
+        levels = {"ok":"РЕКОМЕНДАЦИЯ","stop":"СНАЧАЛА УСТРАНИТЕ ПРИЧИНУ","review":"НУЖНО УТОЧНЕНИЕ"}
+        content = f'<section class="panel result {e(res["level"])}"><p class="status">{levels[res["level"]]}</p><h2>{e(res["title"])}</h2><p class="action">{e(res["action"])}</p><div class="controls">{back}<a class="primary" href="/">Новая консультация</a></div></section><section class="panel explanation"><h2>Почему система так решила</h2><p class="help">Цепочка сработавших правил в порядке вывода.</p>{trace_html(state["trace"])}</section>'
+    else:
+        content = f'<section class="panel result review"><h2>Не удалось получить заключение</h2><p>{e(state.get("error"))}</p>{back}</section>'
+    return shell(t["title"], f'{head}<div class="workspace"><div>{content}</div><aside class="panel sidebar"><h2>Ваши ответы</h2>{history(answers)}</aside></div>')
+
+def rules_page():
+    blocks = []
+    for key,t in TOPICS.items():
+        rules = [r for r in RULES if r["topic"]==key]
+        blocks.append(f'<details class="panel"><summary>{e(t["title"])} <span>{len(rules)} правил</span></summary>{trace_html(rules)}</details>')
+    from judge_knowledge import RULES as operator_rules
+    blocks.append(f'<details class="panel"><summary>Помощник секундометриста <span>{len(operator_rules)} правил</span></summary>{trace_html(operator_rules)}</details>')
+    return shell("База знаний",f'<a class="backlink" href="/">← Все консультации</a><h1>База знаний</h1><p class="help">{len(RULES)+len(operator_rules)} продукционных правил. Условия и заключения находятся в файлах knowledge.py и judge_knowledge.py. В этом разделе можно просмотреть их; редактирование выполняется в исходном коде.</p>'+"".join(blocks))
+
+def operator_page(score=None, clock=None, values=None):
+    """Отдельная панель: факты собираются сразу, а не по одному вопросу."""
+    from judge_knowledge import VOTES
+    v = values or {}
+    def options(name, choices, default):
+        return f'<select name="{name}">' + "".join(
+            f'<option value="{e(k)}" {"selected" if v.get(name,default)==k else ""}>{e(t)}</option>'
+            for k,t in choices.items()) + "</select>"
+    def numberfield(name, default, maximum):
+        return f'<input type="number" name="{name}" min="0" max="{maximum}" value="{e(v.get(name,default))}" required>'
+    result = ""
+    if score:
+        fact = score["facts"]
+        action = fact["score_action"]
+        title = {"add":"Внести согласованные баллы","keep":"Не начислять баллы","hold":"Пока не менять счёт"}[action]
+        message = {"confirmed":"Руководитель ковра объявил оценку, соответствующую судейским сигналам.",
+                   "wait":"Дождитесь объявления руководителя ковра. Отсутствие сигнала не означает нулевую оценку.",
+                   "clarify":"Уточните решение у руководителя ковра. Не определяйте результат самостоятельно."}[fact["decision"]]
+        r,b = score["proposed"]
+        alert = '<p class="notice warning">Разница 10 или более! Сообщите руководителю ковра. Окончание схватки подтверждает судейская бригада после завершения действия.</p>' if fact["bout_action"]=="alert" else ""
+        result = f'<section class="panel result {"ok" if action in ("add","keep") else "review"}"><p class="status">ЭКСПЕРТНАЯ РЕКОМЕНДАЦИЯ</p><h2>{title}</h2><p>{message}</p><p class="help">Предлагаемый счёт (после подтверждения оператором)</p><div class="scoreboard"><strong class="redscore">{r}</strong><span>:</span><strong class="bluescore">{b}</strong></div><p>Разница: {score["difference"]}</p>{alert}<details open><summary>Обоснование решения</summary>{trace_html(score["trace"])}</details></section>'
+    clock_result = ""
+    if clock:
+        titles = {"gong":"Остановить секундомер и подать сигнал","start":"Запустить секундомер",
+                  "stop":"Остановить секундомер","keep_running":"Продолжать отсчёт",
+                  "keep_stopped":"Оставить секундомер остановленным"}
+        clock_result=f'<section class="panel result ok"><h2>{titles[clock["facts"]["clock_action"]]}</h2>{trace_html(clock["trace"])}</section>'
+    main=f"""<a class="backlink" href="/">← Все консультации</a>
+    <p class="eyebrow">РАБОЧЕЕ МЕСТО</p><h1>Помощник секундометриста и оператора</h1>
+    <p class="help">Проверка обычных технических оценок и действий с секундомером. Не заменяет руководителя ковра; пассивность, предупреждения, туше и челлендж требуют отдельной процедуры.</p>
+    <section class="panel"><h2>Согласование оценок</h2><form method="post" action="/operator/score">
+    <div class="scoreboard"><label class="redscore">Красный{numberfield("red",0,99)}</label><span>:</span><label class="bluescore">Синий{numberfield("blue",0,99)}</label></div>
+    <div class="judge-grid"><label>Рефери (арбитр){options("referee",VOTES,"pending")}</label>
+    <label>Боковой судья{options("side",VOTES,"pending")}</label>
+    <label>Руководитель ковра — объявленная оценка{options("chair",VOTES,"pending")}</label></div>
+    <p class="help">«Нет сигнала» отличается от явного решения «0 баллов». Указывайте только оценку за одно действие.</p>
+    <button class="primary" type="submit">Проверить оценку</button></form></section>{result}
+    <section class="panel"><h2>Секундомер</h2><p class="help">Для текущего периода схватки, не для перерыва.</p><form method="post" action="/operator/clock">
+    <div class="judge-grid"><label>Остаток времени, секунд{numberfield("remaining",120,3600)}</label>
+    <label>Секундомер{options("running",{"yes":"Идёт","no":"Остановлен"},"no")}</label>
+    <label>Сигнал арбитра{options("signal",{"start":"Начать / возобновить","stop":"Остановить","none":"Нет нового сигнала"},"none")}</label></div>
+    <button class="primary" type="submit">Проверить действие</button></form></section>{clock_result}
+    <aside class="notice">Это консультант, а не официальное табло: предложенный счёт не записывается автоматически. Решение подтверждает судейская бригада.</aside>"""
+    return shell("Помощник секундометриста",main)

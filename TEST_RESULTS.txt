@@ -1,0 +1,81 @@
+Python 3.12.10 | 2026-12-14T18:39:41.842514+00:00
+test_absence_exception (test_advisor.ExpertTests.test_absence_exception) ... ok
+test_absence_next_round (test_advisor.ExpertTests.test_absence_next_round) ... ok
+test_admission_short_circuit (test_advisor.ExpertTests.test_admission_short_circuit) ... ok
+test_all_dialogue_paths (test_advisor.ExpertTests.test_all_dialogue_paths) ... ok
+test_complete_admission (test_advisor.ExpertTests.test_complete_admission) ... ok
+test_conflict_detected (test_advisor.ExpertTests.test_conflict_detected) ... ok
+test_exhaustive_full_inputs (test_advisor.ExpertTests.test_exhaustive_full_inputs) ... ok
+test_fall_no_extra_question (test_advisor.ExpertTests.test_fall_no_extra_question) ... ok
+test_format_exact8 (test_advisor.ExpertTests.test_format_exact8) ... ok
+test_format_nordic (test_advisor.ExpertTests.test_format_nordic) ... ok
+test_format_qualification (test_advisor.ExpertTests.test_format_qualification) ... ok
+test_points (test_advisor.ExpertTests.test_points) ... ok
+test_protocol (test_advisor.ExpertTests.test_protocol) ... ok
+test_replay (test_advisor.ExpertTests.test_replay) ... ok
+test_start (test_advisor.ExpertTests.test_start) ... ok
+test_tie (test_advisor.ExpertTests.test_tie) ... ok
+test_tie_quality_priority (test_advisor.ExpertTests.test_tie_quality_priority) ... ok
+test_unique_rules (test_advisor.ExpertTests.test_unique_rules) ... ok
+test_unknown (test_advisor.ExpertTests.test_unknown) ... ok
+test_dialogue_and_back (test_advisor.HTTPTests.test_dialogue_and_back) ... 127.0.0.1 - - [14/Dec/2026 21:39:40] "GET /consult?topic=absence HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:39:40] "POST /consult HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:39:40] "POST /consult HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:39:40] "POST /consult HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:39:40] "POST /consult HTTP/1.1" 200 -
+ok
+test_home_and_rules (test_advisor.HTTPTests.test_home_and_rules) ... 127.0.0.1 - - [14/Dec/2026 21:39:40] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:39:40] "GET /rules HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:39:40] "GET /style.css HTTP/1.1" 200 -
+ok
+test_invalid_request (test_advisor.HTTPTests.test_invalid_request) ... 127.0.0.1 - - [14/Dec/2026 21:39:40] "POST /consult HTTP/1.1" 400 -
+ok
+test_chair_third_option (test_operator.OperatorTests.test_chair_third_option) ... ok
+test_different_sides (test_operator.OperatorTests.test_different_sides) ... ok
+test_disagree_no_points (test_operator.OperatorTests.test_disagree_no_points) ... ok
+test_disagree_points_threshold (test_operator.OperatorTests.test_disagree_points_threshold) ... ok
+test_equal_announced (test_operator.OperatorTests.test_equal_announced) ... ok
+test_equal_but_unannounced (test_operator.OperatorTests.test_equal_but_unannounced) ... ok
+test_exhaustive_operator (test_operator.OperatorTests.test_exhaustive_operator) ... ok
+test_expired_clock (test_operator.OperatorTests.test_expired_clock) ... ok
+test_http_operator (test_operator.OperatorTests.test_http_operator) ... 127.0.0.1 - - [14/Dec/2026 21:39:41] "GET /operator HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:39:41] "POST /operator/score HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:39:41] "POST /operator/clock HTTP/1.1" 200 -
+ok
+test_invalid_input (test_operator.OperatorTests.test_invalid_input) ... ok
+test_referee_only_wait (test_operator.OperatorTests.test_referee_only_wait) ... ok
+test_start_clock (test_operator.OperatorTests.test_start_clock) ... ok
+test_stop_clock (test_operator.OperatorTests.test_stop_clock) ... ok
+test_all_clock_decisions (test_review.ReviewTests.test_all_clock_decisions) ... ok
+test_global_unique_productions (test_review.ReviewTests.test_global_unique_productions) ... ok
+test_operator_illustration (test_review.ReviewTests.test_operator_illustration) ... ok
+test_tie_all_terminal_paths (test_review.ReviewTests.test_tie_all_terminal_paths) ... ok
+test_tie_priority (test_review.ReviewTests.test_tie_priority) ... ok
+test_unknown_all_admission_steps (test_review.ReviewTests.test_unknown_all_admission_steps) ... ok
+
+----------------------------------------------------------------------
+Ran 41 tests in 1.170s
+
+OK
+
+REVIEW EVIDENCE
+Rules: 109; unique IDs: 109; unique logical signatures: 109
+Tie cases: 15 passed; clock cases: 12 passed; score cases: 4 passed
+Conflict: Conflict (Противоречие для y: yes / no)
+Dialogue: redo_bout; activated ['N05', 'N06']
+See REVIEW_EVIDENCE.json, RULE_REGISTRY.json and AUDIT.json for details.
+R01: not_tie, trace=T01, PASS
+R02: verify, trace=T02, PASS
+R03: red_wins, trace=T03, PASS
+R04: blue_wins, trace=T04, PASS
+R05: verify, trace=T06, PASS
+R06: red_wins, trace=T05,T07, PASS
+R07: blue_wins, trace=T05,T08, PASS
+R08: verify, trace=T05,T10, PASS
+R09: red_wins, trace=T05,T09,T11, PASS
+R10: blue_wins, trace=T05,T09,T12, PASS
+R11: verify, trace=T05,T09,T13, PASS
+R12: red_wins, trace=T03, PASS
+R13: blue_wins, trace=T05,T08, PASS
+R14: blue_wins, trace=T04, PASS
+R15: red_wins, trace=T05,T07, PASS

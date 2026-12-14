@@ -1,0 +1,13 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",fontname="Arial",nodesep=.35,ranksep=.55]
+node [shape=box,style="rounded,filled",fillcolor="#f6f7f8",color="#526a79",fontname="Arial",fontsize=13]
+edge [fontname="Arial",fontsize=11,color="#526a79"]
+C [label="Консультация\nтема, цель, история"]
+Q [label="Вопрос\nключ, текст, домен"]
+F [label="Факт\nключ, значение"]
+R [label="Правило\nID, условия, вывод, источник"]
+A [label="Рекомендация\nзаголовок, действие, статус"]
+C -> Q [label="актуализирует"]; Q -> F [label="ответ порождает"]
+F -> R [label="входит в условие"]; R -> F [label="выводит"]
+R -> A [label="доказывает"]; C -> A [label="получает"]
+}

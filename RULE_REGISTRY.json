@@ -1,0 +1,1311 @@
+[
+  {
+    "id": "A01",
+    "topic": "admission",
+    "conditions": {
+      "listed": "no"
+    },
+    "fact": "advice",
+    "value": "register",
+    "why": "Регистрация не подтверждена.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; общие положения, ст. 7"
+  },
+  {
+    "id": "A02",
+    "topic": "admission",
+    "conditions": {
+      "listed": "yes",
+      "medical": "no"
+    },
+    "fact": "advice",
+    "value": "medical_fail",
+    "why": "Нет подтверждённого медицинского допуска.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; общие положения, ст. 7"
+  },
+  {
+    "id": "A03",
+    "topic": "admission",
+    "conditions": {
+      "listed": "yes",
+      "medical": "yes",
+      "docs": "no"
+    },
+    "fact": "advice",
+    "value": "docs_fail",
+    "why": "Обязательные документы не проверены.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; общие положения, ст. 7"
+  },
+  {
+    "id": "A04",
+    "topic": "admission",
+    "conditions": {
+      "listed": "yes",
+      "medical": "yes",
+      "docs": "yes"
+    },
+    "fact": "docs_ok",
+    "value": "yes",
+    "why": "Регистрация, медицинское подтверждение и остальные документы проверены.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; общие положения, ст. 7"
+  },
+  {
+    "id": "A05",
+    "topic": "admission",
+    "conditions": {
+      "docs_ok": "yes",
+      "age": "no"
+    },
+    "fact": "advice",
+    "value": "category_fail",
+    "why": "Требования категории не соблюдены.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; общие положения, ст. 7"
+  },
+  {
+    "id": "A06",
+    "topic": "admission",
+    "conditions": {
+      "docs_ok": "yes",
+      "age": "yes"
+    },
+    "fact": "category_ok",
+    "value": "yes",
+    "why": "Документы и возрастно-половая категория соответствуют требованиям.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A07",
+    "topic": "admission",
+    "conditions": {
+      "category_ok": "yes",
+      "weighed": "no"
+    },
+    "fact": "advice",
+    "value": "weigh_first",
+    "why": "Официальное взвешивание ещё не пройдено.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A08",
+    "topic": "admission",
+    "conditions": {
+      "category_ok": "yes",
+      "weighed": "yes",
+      "weight": "no"
+    },
+    "fact": "advice",
+    "value": "weight_fail",
+    "why": "Вес не входит в допустимые границы.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 6"
+  },
+  {
+    "id": "A09",
+    "topic": "admission",
+    "conditions": {
+      "category_ok": "yes",
+      "weighed": "yes",
+      "weight": "yes"
+    },
+    "fact": "weight_ok",
+    "value": "yes",
+    "why": "Взвешивание завершено, вес соответствует категории.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A10",
+    "topic": "admission",
+    "conditions": {
+      "weight_ok": "yes"
+    },
+    "fact": "advice",
+    "value": "admit",
+    "why": "Проверены все условия учебного профиля допуска.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A11",
+    "topic": "admission",
+    "conditions": {
+      "listed": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Для следующего решения не хватает подтверждённого факта.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A12",
+    "topic": "admission",
+    "conditions": {
+      "listed": "yes",
+      "medical": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Для следующего решения не хватает подтверждённого факта.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A13",
+    "topic": "admission",
+    "conditions": {
+      "listed": "yes",
+      "medical": "yes",
+      "docs": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Для следующего решения не хватает подтверждённого факта.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A14",
+    "topic": "admission",
+    "conditions": {
+      "docs_ok": "yes",
+      "age": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Для следующего решения не хватает подтверждённого факта.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A15",
+    "topic": "admission",
+    "conditions": {
+      "category_ok": "yes",
+      "weighed": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Для следующего решения не хватает подтверждённого факта.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "A16",
+    "topic": "admission",
+    "conditions": {
+      "category_ok": "yes",
+      "weighed": "yes",
+      "weight": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Для следующего решения не хватает подтверждённого факта.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "F01",
+    "topic": "format",
+    "conditions": {
+      "roster": "no"
+    },
+    "fact": "advice",
+    "value": "close_roster",
+    "why": "Состав ещё может измениться.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "F02",
+    "topic": "format",
+    "conditions": {
+      "roster": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Число допущенных не подтверждено.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "F03",
+    "topic": "format",
+    "conditions": {
+      "roster": "yes",
+      "count": "zero"
+    },
+    "fact": "advice",
+    "value": "empty",
+    "why": "Нет участников.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 5 / локальный профиль"
+  },
+  {
+    "id": "F04",
+    "topic": "format",
+    "conditions": {
+      "roster": "yes",
+      "count": "one"
+    },
+    "fact": "advice",
+    "value": "single",
+    "why": "Для встречи нужны минимум два спортсмена.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 5 / локальный профиль"
+  },
+  {
+    "id": "F05",
+    "topic": "format",
+    "conditions": {
+      "roster": "yes",
+      "count": "small"
+    },
+    "fact": "advice",
+    "value": "round_robin",
+    "why": "При 2–5 участниках учебный профиль рекомендует одну круговую группу.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 5 / локальный профиль"
+  },
+  {
+    "id": "F06",
+    "topic": "format",
+    "conditions": {
+      "roster": "yes",
+      "count": "nordic"
+    },
+    "fact": "advice",
+    "value": "nordic",
+    "why": "При 6–7 участниках устанавливаются две группы.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 5 / локальный профиль"
+  },
+  {
+    "id": "F07",
+    "topic": "format",
+    "conditions": {
+      "roster": "yes",
+      "count": "eight",
+      "profile8": "yes"
+    },
+    "fact": "advice",
+    "value": "direct",
+    "why": "Локальное положение явно допускает этот формат для 8 участников.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "F08",
+    "topic": "format",
+    "conditions": {
+      "roster": "yes",
+      "count": "eight",
+      "profile8": "no"
+    },
+    "fact": "advice",
+    "value": "format_review",
+    "why": "Положение не разрешает выбранный формат.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "F09",
+    "topic": "format",
+    "conditions": {
+      "roster": "yes",
+      "count": "eight",
+      "profile8": "unknown"
+    },
+    "fact": "advice",
+    "value": "format_review",
+    "why": "Для восьми спортсменов не подтверждён регламент.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "F10",
+    "topic": "format",
+    "conditions": {
+      "roster": "yes",
+      "count": "large"
+    },
+    "fact": "large_bracket",
+    "value": "yes",
+    "why": "Число участников превышает 8; рекомендовано прямое выбывание.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 5"
+  },
+  {
+    "id": "F11",
+    "topic": "format",
+    "conditions": {
+      "large_bracket": "yes",
+      "power": "yes"
+    },
+    "fact": "advice",
+    "value": "direct",
+    "why": "Количество соответствует стандартной сетке.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 5, 7"
+  },
+  {
+    "id": "F12",
+    "topic": "format",
+    "conditions": {
+      "large_bracket": "yes",
+      "power": "no"
+    },
+    "fact": "advice",
+    "value": "qualification",
+    "why": "Нужны квалификационные встречи.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 5, 7"
+  },
+  {
+    "id": "F13",
+    "topic": "format",
+    "conditions": {
+      "large_bracket": "yes",
+      "power": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Число спортсменов для расчёта сетки не уточнено.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S01",
+    "topic": "start",
+    "conditions": {
+      "admission_done": "no"
+    },
+    "fact": "advice",
+    "value": "finish_admission",
+    "why": "Комиссия не завершила работу.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S05",
+    "topic": "start",
+    "conditions": {
+      "admission_done": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Нужно подтвердить готовность этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S02",
+    "topic": "start",
+    "conditions": {
+      "admission_done": "yes",
+      "draw": "no"
+    },
+    "fact": "advice",
+    "value": "finish_draw",
+    "why": "Жеребьёвка или сетки не утверждены.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S06",
+    "topic": "start",
+    "conditions": {
+      "admission_done": "yes",
+      "draw": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Нужно подтвердить готовность этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S03",
+    "topic": "start",
+    "conditions": {
+      "structure_ok": "yes",
+      "mat": "no"
+    },
+    "fact": "advice",
+    "value": "assign_mat",
+    "why": "Ковры не готовы.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S07",
+    "topic": "start",
+    "conditions": {
+      "structure_ok": "yes",
+      "mat": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Нужно подтвердить готовность этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S04",
+    "topic": "start",
+    "conditions": {
+      "structure_ok": "yes",
+      "mat": "yes",
+      "judges": "no"
+    },
+    "fact": "advice",
+    "value": "assign_judges",
+    "why": "Судейская готовность не подтверждена.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S08",
+    "topic": "start",
+    "conditions": {
+      "structure_ok": "yes",
+      "mat": "yes",
+      "judges": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Нужно подтвердить готовность этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S09",
+    "topic": "start",
+    "conditions": {
+      "admission_done": "yes",
+      "draw": "yes"
+    },
+    "fact": "structure_ok",
+    "value": "yes",
+    "why": "Утверждены состав и сетки.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "S10",
+    "topic": "start",
+    "conditions": {
+      "structure_ok": "yes",
+      "mat": "yes",
+      "judges": "yes"
+    },
+    "fact": "advice",
+    "value": "start_ok",
+    "why": "Организационные условия учебного профиля выполнены.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "N01",
+    "topic": "absence",
+    "conditions": {
+      "called": "no"
+    },
+    "fact": "advice",
+    "value": "call_again",
+    "why": "Не завершена корректная процедура вызова.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 25"
+  },
+  {
+    "id": "N02",
+    "topic": "absence",
+    "conditions": {
+      "called": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Вызовы не подтверждены.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "N03",
+    "topic": "absence",
+    "conditions": {
+      "called": "yes",
+      "organizer": "no"
+    },
+    "fact": "advice",
+    "value": "absence_loss",
+    "why": "Процедура соблюдена; вина организатора не установлена.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 25"
+  },
+  {
+    "id": "N04",
+    "topic": "absence",
+    "conditions": {
+      "called": "yes",
+      "organizer": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Причину неявки необходимо выяснить.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "N05",
+    "topic": "absence",
+    "conditions": {
+      "called": "yes",
+      "organizer": "yes"
+    },
+    "fact": "error_confirmed",
+    "value": "yes",
+    "why": "Установлена ошибка организатора.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 25"
+  },
+  {
+    "id": "N06",
+    "topic": "absence",
+    "conditions": {
+      "error_confirmed": "yes",
+      "next_round": "no"
+    },
+    "fact": "advice",
+    "value": "redo_bout",
+    "why": "Ошибка организатора подтверждена до начала следующего круга.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 25"
+  },
+  {
+    "id": "N07",
+    "topic": "absence",
+    "conditions": {
+      "error_confirmed": "yes",
+      "next_round": "yes"
+    },
+    "fact": "advice",
+    "value": "absence_review",
+    "why": "Следующий круг уже начался; требуется решение главного судьи.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 25"
+  },
+  {
+    "id": "N08",
+    "topic": "absence",
+    "conditions": {
+      "error_confirmed": "yes",
+      "next_round": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Неизвестно, начался ли следующий круг.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "K01",
+    "topic": "points",
+    "conditions": {
+      "confirmed": "no"
+    },
+    "fact": "advice",
+    "value": "confirm_bout",
+    "why": "Основание победы не подтверждено.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "K02",
+    "topic": "points",
+    "conditions": {
+      "confirmed": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Подтверждение результата неизвестно.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "K03",
+    "topic": "points",
+    "conditions": {
+      "confirmed": "yes",
+      "method": "fall"
+    },
+    "fact": "advice",
+    "value": "vfa",
+    "why": "Подтверждена победа на туше.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 42"
+  },
+  {
+    "id": "K04",
+    "topic": "points",
+    "conditions": {
+      "confirmed": "yes",
+      "method": "other"
+    },
+    "fact": "advice",
+    "value": "unsupported",
+    "why": "Для остальных видов требуется проверка таблицы.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 42"
+  },
+  {
+    "id": "K05",
+    "topic": "points",
+    "conditions": {
+      "confirmed": "yes",
+      "method": "points"
+    },
+    "fact": "score_type",
+    "value": "points",
+    "why": "Подтверждена победа по баллам.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 42"
+  },
+  {
+    "id": "K06",
+    "topic": "points",
+    "conditions": {
+      "confirmed": "yes",
+      "method": "technical"
+    },
+    "fact": "score_type",
+    "value": "technical",
+    "why": "Подтверждено техническое превосходство.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 42"
+  },
+  {
+    "id": "K07",
+    "topic": "points",
+    "conditions": {
+      "score_type": "points",
+      "scored": "no"
+    },
+    "fact": "advice",
+    "value": "vpo",
+    "why": "КБ зависят от вида победы и наличия ТБ у проигравшего.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 42"
+  },
+  {
+    "id": "K08",
+    "topic": "points",
+    "conditions": {
+      "score_type": "points",
+      "scored": "yes"
+    },
+    "fact": "advice",
+    "value": "vpo1",
+    "why": "КБ зависят от вида победы и наличия ТБ у проигравшего.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 42"
+  },
+  {
+    "id": "K09",
+    "topic": "points",
+    "conditions": {
+      "score_type": "technical",
+      "scored": "no"
+    },
+    "fact": "advice",
+    "value": "vsu",
+    "why": "КБ зависят от вида победы и наличия ТБ у проигравшего.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 42"
+  },
+  {
+    "id": "K10",
+    "topic": "points",
+    "conditions": {
+      "score_type": "technical",
+      "scored": "yes"
+    },
+    "fact": "advice",
+    "value": "vsu1",
+    "why": "КБ зависят от вида победы и наличия ТБ у проигравшего.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; ст. 42"
+  },
+  {
+    "id": "K11",
+    "topic": "points",
+    "conditions": {
+      "score_type": "points",
+      "scored": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Нужно уточнить технические баллы проигравшего.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "K12",
+    "topic": "points",
+    "conditions": {
+      "score_type": "technical",
+      "scored": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Нужно уточнить технические баллы проигравшего.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P01",
+    "topic": "protocol",
+    "conditions": {
+      "all_bouts": "no"
+    },
+    "fact": "advice",
+    "value": "finish_bouts",
+    "why": "Не подтверждён очередной этап проверки.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P06",
+    "topic": "protocol",
+    "conditions": {
+      "all_bouts": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Необходимо уточнить состояние этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P02",
+    "topic": "protocol",
+    "conditions": {
+      "all_bouts": "yes",
+      "signed_results": "no"
+    },
+    "fact": "advice",
+    "value": "check_results",
+    "why": "Не подтверждён очередной этап проверки.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P07",
+    "topic": "protocol",
+    "conditions": {
+      "all_bouts": "yes",
+      "signed_results": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Необходимо уточнить состояние этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P03",
+    "topic": "protocol",
+    "conditions": {
+      "results_ok": "yes",
+      "places": "no"
+    },
+    "fact": "advice",
+    "value": "check_places",
+    "why": "Не подтверждён очередной этап проверки.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P08",
+    "topic": "protocol",
+    "conditions": {
+      "results_ok": "yes",
+      "places": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Необходимо уточнить состояние этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P04",
+    "topic": "protocol",
+    "conditions": {
+      "places_ok": "yes",
+      "document": "no"
+    },
+    "fact": "advice",
+    "value": "check_doc",
+    "why": "Не подтверждён очередной этап проверки.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P09",
+    "topic": "protocol",
+    "conditions": {
+      "places_ok": "yes",
+      "document": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Необходимо уточнить состояние этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P05",
+    "topic": "protocol",
+    "conditions": {
+      "places_ok": "yes",
+      "document": "yes",
+      "approved": "no"
+    },
+    "fact": "advice",
+    "value": "sign_doc",
+    "why": "Не подтверждён очередной этап проверки.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P10",
+    "topic": "protocol",
+    "conditions": {
+      "places_ok": "yes",
+      "document": "yes",
+      "approved": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Необходимо уточнить состояние этого этапа.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P11",
+    "topic": "protocol",
+    "conditions": {
+      "all_bouts": "yes",
+      "signed_results": "yes"
+    },
+    "fact": "results_ok",
+    "value": "yes",
+    "why": "Все встречи завершены и результаты подтверждены.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P12",
+    "topic": "protocol",
+    "conditions": {
+      "results_ok": "yes",
+      "places": "yes"
+    },
+    "fact": "places_ok",
+    "value": "yes",
+    "why": "Результаты и итоговая классификация проверены.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "P13",
+    "topic": "protocol",
+    "conditions": {
+      "places_ok": "yes",
+      "document": "yes",
+      "approved": "yes"
+    },
+    "fact": "advice",
+    "value": "publish",
+    "why": "Секретарь сверил протокол, главный судья его утвердил.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "T01",
+    "topic": "tie",
+    "conditions": {
+      "time_end": "no"
+    },
+    "fact": "advice",
+    "value": "not_tie",
+    "why": "Условия консультации о равенстве не выполнены.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "T02",
+    "topic": "tie",
+    "conditions": {
+      "time_end": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Не подтверждены условия применения критерия.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "T03",
+    "topic": "tie",
+    "conditions": {
+      "time_end": "yes",
+      "quality": "red"
+    },
+    "fact": "advice",
+    "value": "red_wins",
+    "why": "Выше качество технического действия.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 32"
+  },
+  {
+    "id": "T04",
+    "topic": "tie",
+    "conditions": {
+      "time_end": "yes",
+      "quality": "blue"
+    },
+    "fact": "advice",
+    "value": "blue_wins",
+    "why": "Выше качество технического действия.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 32"
+  },
+  {
+    "id": "T05",
+    "topic": "tie",
+    "conditions": {
+      "time_end": "yes",
+      "quality": "equal"
+    },
+    "fact": "quality_equal",
+    "value": "yes",
+    "why": "Качество технических действий одинаково.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 32"
+  },
+  {
+    "id": "T06",
+    "topic": "tie",
+    "conditions": {
+      "time_end": "yes",
+      "quality": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Нужно сверить качество действий.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "T07",
+    "topic": "tie",
+    "conditions": {
+      "quality_equal": "yes",
+      "cautions": "red"
+    },
+    "fact": "advice",
+    "value": "red_wins",
+    "why": "При равном качестве преимущество у спортсмена с меньшим числом предупреждений.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 32"
+  },
+  {
+    "id": "T08",
+    "topic": "tie",
+    "conditions": {
+      "quality_equal": "yes",
+      "cautions": "blue"
+    },
+    "fact": "advice",
+    "value": "blue_wins",
+    "why": "При равном качестве преимущество у спортсмена с меньшим числом предупреждений.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 32"
+  },
+  {
+    "id": "T09",
+    "topic": "tie",
+    "conditions": {
+      "quality_equal": "yes",
+      "cautions": "equal"
+    },
+    "fact": "cautions_equal",
+    "value": "yes",
+    "why": "Предупреждения также равны.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 32"
+  },
+  {
+    "id": "T10",
+    "topic": "tie",
+    "conditions": {
+      "quality_equal": "yes",
+      "cautions": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Нужно сверить предупреждения.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "T11",
+    "topic": "tie",
+    "conditions": {
+      "cautions_equal": "yes",
+      "last": "red"
+    },
+    "fact": "advice",
+    "value": "red_wins",
+    "why": "При равенстве предыдущих критериев выигрывает выполнивший последнее техническое действие.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 32"
+  },
+  {
+    "id": "T12",
+    "topic": "tie",
+    "conditions": {
+      "cautions_equal": "yes",
+      "last": "blue"
+    },
+    "fact": "advice",
+    "value": "blue_wins",
+    "why": "При равенстве предыдущих критериев выигрывает выполнивший последнее техническое действие.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; Часть II, ст. 32"
+  },
+  {
+    "id": "T13",
+    "topic": "tie",
+    "conditions": {
+      "cautions_equal": "yes",
+      "last": "unknown"
+    },
+    "fact": "advice",
+    "value": "verify",
+    "why": "Последнее техническое действие не подтверждено; решение требует сверки.",
+    "source": "Локальный порядок работы секретариата (учебный профиль MATFLOW)"
+  },
+  {
+    "id": "J01",
+    "topic": "operator",
+    "conditions": {
+      "pair": "missing"
+    },
+    "fact": "agreement",
+    "value": "incomplete",
+    "why": "Один или оба исходных судейских сигнала не известны.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J02",
+    "topic": "operator",
+    "conditions": {
+      "pair": "same"
+    },
+    "fact": "agreement",
+    "value": "consensus",
+    "why": "Арбитр и боковой судья показали одинаковую оценку.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J03",
+    "topic": "operator",
+    "conditions": {
+      "pair": "different"
+    },
+    "fact": "agreement",
+    "value": "dispute",
+    "why": "Оценки арбитра и бокового судьи различаются.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J04",
+    "topic": "operator",
+    "conditions": {
+      "announcement": "pending"
+    },
+    "fact": "decision",
+    "value": "wait",
+    "why": "Руководитель ковра ещё не объявил оценку; на табло ничего не менять.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J05",
+    "topic": "operator",
+    "conditions": {
+      "agreement": "incomplete",
+      "announcement": "known"
+    },
+    "fact": "decision",
+    "value": "clarify",
+    "why": "Не все исходные сигналы известны; уточните объявленную оценку у руководителя ковра.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J06",
+    "topic": "operator",
+    "conditions": {
+      "agreement": "consensus",
+      "announcement": "known",
+      "chair_match": "yes"
+    },
+    "fact": "decision",
+    "value": "confirmed",
+    "why": "Объявленная оценка совпадает с согласованным мнением.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J07",
+    "topic": "operator",
+    "conditions": {
+      "agreement": "consensus",
+      "announcement": "known",
+      "chair_match": "no"
+    },
+    "fact": "decision",
+    "value": "clarify",
+    "why": "Объявление отличается от согласованных оценок; требуется уточнение.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J08",
+    "topic": "operator",
+    "conditions": {
+      "agreement": "dispute",
+      "announcement": "known",
+      "chair_match": "yes"
+    },
+    "fact": "decision",
+    "value": "confirmed",
+    "why": "Руководитель ковра присоединился к одному из двух мнений; получено большинство.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J09",
+    "topic": "operator",
+    "conditions": {
+      "agreement": "dispute",
+      "announcement": "known",
+      "chair_match": "no"
+    },
+    "fact": "decision",
+    "value": "clarify",
+    "why": "Объявленная оценка не совпадает ни с одним мнением; уточните результат консультации судей.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J10",
+    "topic": "operator",
+    "conditions": {
+      "decision": "confirmed",
+      "award_kind": "zero"
+    },
+    "fact": "score_action",
+    "value": "keep",
+    "why": "Подтверждена нулевая оценка. Счёт не изменяется.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J11",
+    "topic": "operator",
+    "conditions": {
+      "decision": "confirmed",
+      "award_kind": "points"
+    },
+    "fact": "score_action",
+    "value": "add",
+    "why": "Внесите только объявленную и согласованную техническую оценку.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J12",
+    "topic": "operator",
+    "conditions": {
+      "decision": "wait"
+    },
+    "fact": "score_action",
+    "value": "hold",
+    "why": "Нет объявления руководителя; ожидайте.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J13",
+    "topic": "operator",
+    "conditions": {
+      "decision": "clarify"
+    },
+    "fact": "score_action",
+    "value": "hold",
+    "why": "До уточнения нельзя рекомендовать изменение счёта.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J14",
+    "topic": "operator",
+    "conditions": {
+      "score_action": "add",
+      "gap": "under"
+    },
+    "fact": "bout_action",
+    "value": "continue",
+    "why": "После начисления разница менее 10 баллов.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 44"
+  },
+  {
+    "id": "J15",
+    "topic": "operator",
+    "conditions": {
+      "score_action": "add",
+      "gap": "reached"
+    },
+    "fact": "bout_action",
+    "value": "alert",
+    "why": "После начисления достигнута разница 10 и более; сообщите руководителю ковра, не останавливая схватку самостоятельно.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 44"
+  },
+  {
+    "id": "J16",
+    "topic": "operator",
+    "conditions": {
+      "score_action": "keep"
+    },
+    "fact": "bout_action",
+    "value": "unchanged",
+    "why": "Нулевое решение не меняет счёт.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "J17",
+    "topic": "operator",
+    "conditions": {
+      "score_action": "hold"
+    },
+    "fact": "bout_action",
+    "value": "unchanged",
+    "why": "Счёт сохранён до объявления или уточнения.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 24, 28, 31, 41"
+  },
+  {
+    "id": "C01",
+    "topic": "operator",
+    "conditions": {
+      "clock_expired": "yes"
+    },
+    "fact": "clock_action",
+    "value": "gong",
+    "why": "Регламентированное время истекло: остановите секундомер и подайте звуковой сигнал.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 29, 31"
+  },
+  {
+    "id": "C02",
+    "topic": "operator",
+    "conditions": {
+      "clock_expired": "no",
+      "signal": "start",
+      "clock_running": "no"
+    },
+    "fact": "clock_action",
+    "value": "start",
+    "why": "Получен сигнал к началу/возобновлению, секундомер остановлен.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 29, 31"
+  },
+  {
+    "id": "C03",
+    "topic": "operator",
+    "conditions": {
+      "clock_expired": "no",
+      "signal": "start",
+      "clock_running": "yes"
+    },
+    "fact": "clock_action",
+    "value": "keep_running",
+    "why": "Секундомер уже идёт; не сбрасывайте время.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 29, 31"
+  },
+  {
+    "id": "C04",
+    "topic": "operator",
+    "conditions": {
+      "clock_expired": "no",
+      "signal": "stop",
+      "clock_running": "yes"
+    },
+    "fact": "clock_action",
+    "value": "stop",
+    "why": "Получен сигнал остановки; остановите отсчёт чистого времени.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 29, 31"
+  },
+  {
+    "id": "C05",
+    "topic": "operator",
+    "conditions": {
+      "clock_expired": "no",
+      "signal": "stop",
+      "clock_running": "no"
+    },
+    "fact": "clock_action",
+    "value": "keep_stopped",
+    "why": "Секундомер уже остановлен; сохраните остаток времени.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 29, 31"
+  },
+  {
+    "id": "C06",
+    "topic": "operator",
+    "conditions": {
+      "clock_expired": "no",
+      "signal": "none",
+      "clock_running": "yes"
+    },
+    "fact": "clock_action",
+    "value": "keep_running",
+    "why": "Нового сигнала нет; продолжайте текущий отсчёт.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 29, 31"
+  },
+  {
+    "id": "C07",
+    "topic": "operator",
+    "conditions": {
+      "clock_expired": "no",
+      "signal": "none",
+      "clock_running": "no"
+    },
+    "fact": "clock_action",
+    "value": "keep_stopped",
+    "why": "Нового сигнала нет; не запускайте секундомер самостоятельно.",
+    "source": "Правила спортивной борьбы, приказ Минспорта России от 16.04.2026 № 316; часть II, ст. 29, 31"
+  }
+]

@@ -1,0 +1,134 @@
+{
+  "admission_ok": {
+    "topic": "admission",
+    "answers": {
+      "listed": "yes",
+      "medical": "yes",
+      "docs": "yes",
+      "age": "yes",
+      "weighed": "yes",
+      "weight": "yes"
+    },
+    "result": "admit",
+    "recommendation": {
+      "title": "Можно рекомендовать допуск",
+      "action": "Передайте подтверждённые сведения комиссии. После её решения спортсмен может участвовать в жеребьёвке.",
+      "level": "ok"
+    },
+    "rules": [
+      "A04",
+      "A06",
+      "A09",
+      "A10"
+    ]
+  },
+  "admission_stop": {
+    "topic": "admission",
+    "answers": {
+      "listed": "yes",
+      "medical": "no"
+    },
+    "result": "medical_fail",
+    "recommendation": {
+      "title": "Допуск невозможен без медицинского подтверждения",
+      "action": "Направьте спортсмена к ответственному врачу. Не выдавайте допуск самостоятельно.",
+      "level": "stop"
+    },
+    "rules": [
+      "A02"
+    ]
+  },
+  "absence": {
+    "topic": "absence",
+    "answers": {
+      "called": "yes",
+      "organizer": "yes",
+      "next_round": "no"
+    },
+    "result": "redo_bout",
+    "recommendation": {
+      "title": "Отмените результат несостоявшейся встречи",
+      "action": "Сообщите главному судье о подтверждённой ошибке; если следующий круг не начался, встреча должна состояться.",
+      "level": "ok"
+    },
+    "rules": [
+      "N05",
+      "N06"
+    ]
+  },
+  "tie": {
+    "topic": "tie",
+    "answers": {
+      "time_end": "yes",
+      "quality": "equal",
+      "cautions": "equal",
+      "last": "blue"
+    },
+    "result": "blue_wins",
+    "recommendation": {
+      "title": "Рекомендуемый победитель — синий",
+      "action": "Передайте заключение судьям для подтверждения. Основание приведено в цепочке вывода.",
+      "level": "ok"
+    },
+    "rules": [
+      "T05",
+      "T09",
+      "T12"
+    ]
+  },
+  "format": {
+    "topic": "format",
+    "answers": {
+      "roster": "yes",
+      "count": "nordic"
+    },
+    "result": "nordic",
+    "recommendation": {
+      "title": "Нордическая система: две группы",
+      "action": "Распределите номера поочерёдно в A и B. Первые два из каждой группы выходят в перекрёстные полуфиналы, затем финал и одна встреча за бронзу.",
+      "level": "ok"
+    },
+    "rules": [
+      "F06"
+    ]
+  },
+  "points": {
+    "topic": "points",
+    "answers": {
+      "confirmed": "yes",
+      "method": "technical",
+      "scored": "yes"
+    },
+    "result": "vsu1",
+    "recommendation": {
+      "title": "VSU1 — 4:1",
+      "action": "Победителю 4 КБ, проигравшему 1 КБ.",
+      "level": "ok"
+    },
+    "rules": [
+      "K06",
+      "K10"
+    ]
+  },
+  "protocol": {
+    "topic": "protocol",
+    "answers": {
+      "all_bouts": "yes",
+      "signed_results": "yes",
+      "places": "yes",
+      "document": "yes",
+      "approved": "no"
+    },
+    "result": "sign_doc",
+    "recommendation": {
+      "title": "Передайте на утверждение",
+      "action": "Проект подготовлен; дождитесь утверждения главного судьи перед выпуском.",
+      "level": "review"
+    },
+    "rules": [
+      "P11",
+      "P12",
+      "P05"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",fontname="Arial",nodesep=.35,ranksep=.5]
+node [shape=box,style="rounded,filled",fillcolor="#f4f6f7",color="#526a79",fontname="Arial",fontsize=13]
+edge [fontname="Arial",fontsize=11,color="#526a79"]
+U [label="Секретарь / оператор\nВеб-браузер"]
+W [label="app.py + webui.py\nHTTP и HTML"]
+C [label="consultation.py\nДиалог"]
+O [label="operator_advice.py\nЧисловые факты"]
+E [label="engine.py\nПрямой вывод и поиск вопроса"]
+K [label="knowledge.py\nДиалоговые правила"]
+J [label="judge_knowledge.py\nПравила оператора"]
+F [label="Рабочая память\nИсходные и выводимые факты"]
+U -> W [label="GET / POST"]; W -> U [label="Рекомендация"]
+W -> C; W -> O; C -> E; O -> E; K -> E; J -> E; E -> F [dir=both]
+}

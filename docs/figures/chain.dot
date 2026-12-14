@@ -1,0 +1,7 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",fontname="Arial",nodesep=.3,ranksep=.25]
+node [shape=box,style="rounded,filled",fillcolor="#f6f7f8",color="#526a79",fontname="Arial",fontsize=12]
+edge [fontname="Arial",fontsize=10,color="#526a79"]
+A [label="Заявка, меддопуск, документы: да"]; B [label="A04: docs_ok = yes"]; C [label="Возраст и пол: да"]; D [label="A06: category_ok = yes"]; E [label="Взвешивание и вес: да"]; F [label="A09: weight_ok = yes"]; G [label="A10: advice = admit"]; H [label="Рекомендовать допуск комиссии",fillcolor="#d9eee2"]
+A -> B -> D -> F -> G -> H; C -> D; E -> F
+}
